@@ -34,6 +34,7 @@ import Mcomment from '../views/merchant/Mcomment.vue'
 import MinventoryVew from '../views/merchant/MinventoryVew.vue'
 import MemployeeVew from '../views/merchant/MemployeeVew.vue'
 import MdeliveryVew from '../views/merchant/MdeliveryVew.vue'
+import Mwallet from '../views/merchant/Mwallet.vue'
 
 // 管理员页面
 import AhomeVew from '../views/admin/AhomeVew.vue'
@@ -210,6 +211,11 @@ const router = createRouter({
           path: 'delivery',
           name: 'MerchantDelivery',
           component: MdeliveryVew
+        },
+        {
+          path: 'wallet',
+          name: 'MerchantWallet',
+          component: Mwallet
         }
       ]
     },
