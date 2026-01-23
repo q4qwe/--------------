@@ -239,6 +239,7 @@ import {
   ChatDotRound, Refresh, Search,
   User, Clock, Star, Message 
 } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
 
@@ -424,19 +425,19 @@ const editReply = (comment) => {
 
 // 确认回复
 const confirmReply = () => {
-  if (!selectedComment) return
+  if (!selectedComment.value) return
   
   // 模拟回复评论
   if (editingComment.value) {
     // 编辑现有回复
-    selectedComment.reply = {
+    selectedComment.value.reply = {
       content: replyForm.value.content,
       time: new Date().toLocaleString()
     }
     ElMessage.success('回复已更新')
   } else {
     // 新增回复
-    selectedComment.reply = {
+    selectedComment.value.reply = {
       content: replyForm.value.content,
       time: new Date().toLocaleString()
     }

@@ -83,7 +83,7 @@
               </div>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item @click="goToProfile">
+                  <el-dropdown-item @click="goToProfile" v-if="userRole !== '管理员'">
                     <el-icon><User /></el-icon>
                     个人中心
                   </el-dropdown-item>
@@ -91,7 +91,7 @@
                     <el-icon><Wallet /></el-icon>
                     我的钱包
                   </el-dropdown-item>
-                  <el-dropdown-item @click="goToAddress">
+                  <el-dropdown-item @click="goToAddress" v-if="userRole !== '商家'">
                     <el-icon><Location /></el-icon>
                     收货地址
                   </el-dropdown-item>
@@ -235,6 +235,18 @@
               <el-icon><DataAnalysis /></el-icon>
               <span>数据分析</span>
             </el-menu-item>
+            <el-menu-item index="/merchant/inventory">
+              <el-icon><Goods /></el-icon>
+              <span>库存管理</span>
+            </el-menu-item>
+            <el-menu-item index="/merchant/employee">
+              <el-icon><UserFilled /></el-icon>
+              <span>员工管理</span>
+            </el-menu-item>
+            <el-menu-item index="/merchant/delivery">
+              <el-icon><Van /></el-icon>
+              <span>配送管理</span>
+            </el-menu-item>
             <el-menu-item index="/merchant/cert">
               <el-icon><Stamp /></el-icon>
               <span>商家认证</span>
@@ -273,6 +285,14 @@
             <el-menu-item index="/admin/activity">
               <el-icon><Promotion /></el-icon>
               <span>活动管理</span>
+            </el-menu-item>
+            <el-menu-item index="/admin/audit">
+              <el-icon><DocumentChecked /></el-icon>
+              <span>审核管理</span>
+            </el-menu-item>
+            <el-menu-item index="/admin/risk">
+              <el-icon><Warning /></el-icon>
+              <span>风控与安全</span>
             </el-menu-item>
             <el-menu-item index="/admin/system">
               <el-icon><Setting /></el-icon>
@@ -359,7 +379,8 @@ import {
   Search, HomeFilled, Menu, Discount, Star, ShoppingCart, 
   ArrowDown, User, Setting, SwitchButton, ArrowLeft, ArrowRight, 
   Food, Document, Wallet, Location, Shop, School, Promotion,
-  HotWater, Trophy, UserFilled, DataAnalysis, Goods, ChatLineSquare
+  HotWater, Trophy, UserFilled, DataAnalysis, Goods, ChatLineSquare,
+  DocumentChecked, Warning
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
@@ -413,6 +434,14 @@ const loadUserInfo = () => {
   userBalance.value = '0.00'
   todayIncome.value = '0.00'
   
+  // 学生余额从localStorage获取，保持与钱包页面同步
+  if (role === 'student') {
+    const savedBalance = localStorage.getItem('userBalance')
+    if (savedBalance) {
+      userBalance.value = savedBalance
+    }
+  }
+  
   // 只在userInfoStr存在且不为'undefined'时尝试解析
   if (userInfoStr && userInfoStr !== 'undefined' && userInfoStr !== 'null') {
     try {
@@ -422,7 +451,12 @@ const loadUserInfo = () => {
         // 学生显示真实姓名，商家显示商家名称，管理员显示用户名
         if (role === 'student') {
           userName.value = parsedInfo.name || parsedInfo.username || userName.value
-          userBalance.value = parsedInfo.balance || '0.00'
+          // 如果localStorage没有余额，使用用户信息中的余额
+          if (!localStorage.getItem('userBalance')) {
+            userBalance.value = parsedInfo.balance || '0.00'
+            // 同步到localStorage
+            localStorage.setItem('userBalance', userBalance.value)
+          }
         } else if (role === 'merchant') {
           userName.value = parsedInfo.merchantName || parsedInfo.username || userName.value
           todayIncome.value = parsedInfo.todayIncome || '0.00'
@@ -677,10 +711,13 @@ const goToProfile = () => {
 const goToWallet = () => {
   if (userRole.value === '学生') {
     router.push('/student/wallet')
+  } else if (userRole.value === '管理员') {
+    // 管理员以教师身份点餐，使用学生钱包页面
+    router.push('/student/wallet')
   } else if (userRole.value === '商家') {
     router.push('/merchant/wallet')
   } else {
-    ElMessage.info('该功能仅对学生和商家开放')
+    ElMessage.info('该功能仅对学生、商家和管理员开放')
   }
 }
 
@@ -690,8 +727,11 @@ const goToAddress = () => {
     router.push('/student/address')
   } else if (userRole.value === '商家') {
     router.push('/merchant/address')
+  } else if (userRole.value === '管理员') {
+    // 管理员以教师身份点餐，使用学生地址页面
+    router.push('/student/address')
   } else {
-    ElMessage.info('该功能仅对学生和商家开放')
+    ElMessage.info('该功能仅对学生和管理员开放')
   }
 }
 

@@ -345,6 +345,7 @@ import {
   MapLocation, Phone, Star, Clock,
   User, Message 
 } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
 

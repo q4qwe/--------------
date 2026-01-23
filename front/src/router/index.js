@@ -16,6 +16,13 @@ import SchefVew from '../views/student/SchefVew.vue'
 import SorderVew from '../views/student/SorderVew.vue'
 import Scomment from '../views/student/Scomment.vue'
 import Sintake from '../views/student/Sintake.vue'
+import Sfavorites from '../views/student/Sfavorites.vue'
+import SCart from '../views/student/SCart.vue'
+import Saddress from '../views/student/Saddress.vue'
+import Sprofile from '../views/student/Sprofile.vue'
+import Smessage from '../views/student/Smessage.vue'
+import ScustomerService from '../views/student/ScustomerService.vue'
+import Swallet from '../views/student/Swallet.vue'
 
 // 商家页面
 import MhomeVew from '../views/merchant/MhomeVew.vue'
@@ -24,6 +31,9 @@ import Mdata_Stat from '../views/merchant/Mdata_Stat.vue'
 import MdishVew from '../views/merchant/MdishVew.vue'
 import MorderVew from '../views/merchant/MorderVew.vue'
 import Mcomment from '../views/merchant/Mcomment.vue'
+import MinventoryVew from '../views/merchant/MinventoryVew.vue'
+import MemployeeVew from '../views/merchant/MemployeeVew.vue'
+import MdeliveryVew from '../views/merchant/MdeliveryVew.vue'
 
 // 管理员页面
 import AhomeVew from '../views/admin/AhomeVew.vue'
@@ -33,6 +43,8 @@ import Acanteen from '../views/admin/Acanteen.vue'
 import Aactivity from '../views/admin/Aactivity.vue'
 import Aranking from '../views/admin/Aranking.vue'
 import AchefVew from '../views/admin/AchefVew.vue'
+import AauditVew from '../views/admin/AauditVew.vue'
+import AriskVew from '../views/admin/AriskVew.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -106,6 +118,41 @@ const router = createRouter({
           path: 'intake',
           name: 'StudentIntake',
           component: Sintake
+        },
+        {
+          path: 'favorites',
+          name: 'StudentFavorites',
+          component: Sfavorites
+        },
+        {
+          path: 'cart',
+          name: 'StudentCart',
+          component: SCart
+        },
+        {
+          path: 'address',
+          name: 'StudentAddress',
+          component: Saddress
+        },
+        {
+          path: 'profile',
+          name: 'StudentProfile',
+          component: Sprofile
+        },
+        {
+          path: 'message',
+          name: 'StudentMessage',
+          component: Smessage
+        },
+        {
+          path: 'customer-service',
+          name: 'StudentCustomerService',
+          component: ScustomerService
+        },
+        {
+          path: 'wallet',
+          name: 'StudentWallet',
+          component: Swallet
         }
       ]
     },
@@ -143,6 +190,26 @@ const router = createRouter({
           path: 'comment',
           name: 'MerchantComment',
           component: Mcomment
+        },
+        {
+          path: 'data-stat',
+          name: 'MerchantDataStat',
+          component: Mdata_Stat
+        },
+        {
+          path: 'inventory',
+          name: 'MerchantInventory',
+          component: MinventoryVew
+        },
+        {
+          path: 'employee',
+          name: 'MerchantEmployee',
+          component: MemployeeVew
+        },
+        {
+          path: 'delivery',
+          name: 'MerchantDelivery',
+          component: MdeliveryVew
         }
       ]
     },
@@ -185,6 +252,16 @@ const router = createRouter({
           path: 'chef',
           name: 'AdminChef',
           component: AchefVew
+        },
+        {
+          path: 'audit',
+          name: 'AdminAudit',
+          component: AauditVew
+        },
+        {
+          path: 'risk',
+          name: 'AdminRisk',
+          component: AriskVew
         }
       ]
     }

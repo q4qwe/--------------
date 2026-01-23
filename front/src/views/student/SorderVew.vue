@@ -66,6 +66,10 @@
             <el-button v-if="order.orderStatus === 5 && !order.hasComment" size="small" @click="goToComment(order.id)">
               去评价
             </el-button>
+            <el-button v-if="order.orderStatus === 5" size="small" @click="showShareDialog(order)">
+              <el-icon><Share /></el-icon>
+              分享订单
+            </el-button>
           </div>
         </div>
       </div>
@@ -101,6 +105,51 @@
         <el-button type="primary" @click="submitCancel">确认取消</el-button>
       </template>
     </el-dialog>
+    
+    <!-- 分享订单弹窗 -->
+    <el-dialog v-model="shareDialogVisible" title="分享订单">
+      <div class="share-content">
+        <div class="share-info">
+          <h3>订单信息</h3>
+          <p><strong>订单号：</strong>{{ selectedOrder?.orderNo }}</p>
+          <p><strong>金额：</strong>¥{{ selectedOrder?.actualAmount?.toFixed(2) }}</p>
+          <p><strong>时间：</strong>{{ selectedOrder?.createdAt ? formatTime(selectedOrder.createdAt) : '' }}</p>
+        </div>
+        
+        <div class="share-qrcode">
+          <h3>扫码分享</h3>
+          <div class="qrcode-container">
+            <img src="https://picsum.photos/200/200" alt="订单分享二维码" class="qrcode" />
+          </div>
+          <p class="qrcode-hint">扫码查看订单详情</p>
+        </div>
+        
+        <div class="share-options">
+          <h3>分享方式</h3>
+          <div class="share-buttons">
+            <div class="share-button" @click="shareToWechat">
+              <el-icon><ChatLineRound /></el-icon>
+              <span>微信</span>
+            </div>
+            <div class="share-button" @click="shareToQQ">
+              <el-icon><ChatDotRound /></el-icon>
+              <span>QQ</span>
+            </div>
+            <div class="share-button" @click="shareToWeibo">
+              <el-icon><BellFilled /></el-icon>
+              <span>微博</span>
+            </div>
+            <div class="share-button" @click="copyOrderLink">
+              <el-icon><CopyDocument /></el-icon>
+              <span>复制链接</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="shareDialogVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
     </el-main>
     <AppFooter />
   </div>
@@ -110,7 +159,8 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useStudentStore } from '../../stores/user/student-store';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Share, ChatLineRound, ChatDotRound, BellFilled, CopyDocument } from '@element-plus/icons-vue';
 import AppHeader from '@/components/common/AppHeader.vue';
 import AppFooter from '@/components/common/AppFooter.vue';
 
@@ -129,6 +179,10 @@ const pageSize = ref(10);
 const cancelDialogVisible = ref(false);
 const cancelForm = ref({ reason: '' });
 const currentOrderId = ref(null);
+
+// 分享订单弹窗
+const shareDialogVisible = ref(false);
+const selectedOrder = ref(null);
 
 // 获取状态文本
 const getStatusText = (status) => {
@@ -296,6 +350,51 @@ const viewComment = (orderId) => {
 const goToComment = (orderId) => {
   // 跳转到评价页面
   router.push(`/student/comment?orderId=${orderId}&action=add`);
+};
+
+// 显示分享弹窗
+const showShareDialog = (order) => {
+  selectedOrder.value = order;
+  shareDialogVisible.value = true;
+};
+
+// 分享到微信
+const shareToWechat = () => {
+  ElMessage.info('微信分享功能已触发');
+  // 实际项目中，这里会调用微信分享SDK
+  // 例如：WeixinJSBridge.invoke('shareTimeline', {...});
+};
+
+// 分享到QQ
+const shareToQQ = () => {
+  ElMessage.info('QQ分享功能已触发');
+  // 实际项目中，这里会调用QQ分享SDK
+  // 例如：window.open(`http://connect.qq.com/widget/shareqq/index.html?url=${encodeURIComponent(location.href)}&title=分享标题&summary=分享内容&pics=分享图片`);
+};
+
+// 分享到微博
+const shareToWeibo = () => {
+  ElMessage.info('微博分享功能已触发');
+  // 实际项目中，这里会调用微博分享SDK
+  // 例如：window.open(`http://service.weibo.com/share/share.php?url=${encodeURIComponent(location.href)}&title=分享标题&pic=分享图片`);
+};
+
+// 复制订单链接
+const copyOrderLink = async () => {
+  const orderLink = `${window.location.origin}/order/detail?orderNo=${selectedOrder.value?.orderNo}`;
+  try {
+    await navigator.clipboard.writeText(orderLink);
+    ElMessage.success('订单链接已复制到剪贴板');
+  } catch (err) {
+    ElMessage.error('复制失败，请手动复制');
+    // 降级方案：创建临时textarea元素
+    const textarea = document.createElement('textarea');
+    textarea.value = orderLink;
+    document.body.appendChild(textarea);
+    textarea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textarea);
+  }
 };
 
 // 初始化
@@ -490,5 +589,129 @@ onMounted(() => {
 
 .empty {
   padding: 40px 0;
+}
+
+/* 分享弹窗样式 */
+.share-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.share-info {
+  background-color: #f8f9fa;
+  padding: 15px;
+  border-radius: 8px;
+}
+
+.share-info h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  font-size: 16px;
+  color: #333;
+}
+
+.share-info p {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.share-qrcode {
+  text-align: center;
+}
+
+.share-qrcode h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  font-size: 16px;
+  color: #333;
+}
+
+.qrcode-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.qrcode {
+  width: 200px;
+  height: 200px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 10px;
+  background-color: white;
+}
+
+.qrcode-hint {
+  font-size: 14px;
+  color: #999;
+  margin: 0;
+}
+
+.share-options h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  font-size: 16px;
+  color: #333;
+}
+
+.share-buttons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.share-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  background-color: #f8f9fa;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 14px;
+  color: #666;
+}
+
+.share-button:hover {
+  background-color: #e7f3ff;
+  border-color: #409eff;
+  color: #409eff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.share-button .el-icon {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .share-buttons {
+    gap: 15px;
+  }
+  
+  .share-button {
+    width: 70px;
+    height: 70px;
+    font-size: 13px;
+  }
+  
+  .share-button .el-icon {
+    font-size: 20px;
+    margin-bottom: 6px;
+  }
+  
+  .qrcode {
+    width: 150px;
+    height: 150px;
+  }
 }
 </style>
