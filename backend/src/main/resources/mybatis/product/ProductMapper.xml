@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.canteen.mapper.ProductMapper">
+    <!-- 分页查询商家商品 -->
+    <select id="selectByMerchantId" resultType="com.canteen.entity.Product">
+        SELECT * FROM product
+        WHERE merchant_id = #{merchantId} AND status = 1
+        ORDER BY sort_order ASC, updated_at DESC
+    </select>
+
+    <!-- 分页查询热门商品 -->
+    <select id="selectHotProducts" resultType="com.canteen.entity.Product">
+        SELECT * FROM product
+        WHERE is_hot = 1 AND status = 1
+        ORDER BY sales_count DESC, rating DESC
+    </select>
+</mapper>
