@@ -57,7 +57,7 @@
         <el-form :model="withdrawForm" :rules="withdrawRules" ref="withdrawFormRef">
           <el-form-item label="提现金额" prop="amount">
             <el-input
-              v-model="withdrawForm.amount"
+              v-model.number="withdrawForm.amount"
               placeholder="请输入提现金额"
               type="number"
               min="100"
@@ -70,8 +70,8 @@
           </el-form-item>
           <el-form-item label="提现方式" prop="withdrawMethod">
             <el-radio-group v-model="withdrawForm.withdrawMethod">
-              <el-radio label="bank">银行卡</el-radio>
-              <el-radio label="alipay">支付宝</el-radio>
+              <el-radio value="bank">银行卡</el-radio>
+              <el-radio value="alipay">支付宝</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="提现账户" prop="account">
@@ -175,7 +175,7 @@ const totalIncome = ref('156789.00')
 // 提现相关
 const withdrawDialogVisible = ref(false)
 const withdrawForm = ref({
-  amount: '',
+  amount: null,
   withdrawMethod: 'bank',
   account: ''
 })
@@ -196,6 +196,11 @@ const withdrawRules = ref({
 
 // 检查提现金额是否超过余额
 const checkWithdrawAmount = (rule, value, callback) => {
+  // 确保value是数字类型
+  if (isNaN(value) || typeof value !== 'number') {
+    callback()
+    return
+  }
   if (value > parseFloat(userBalance.value)) {
     callback(new Error('提现金额不能超过可用余额'))
   } else {
@@ -253,7 +258,7 @@ const showBillModal = () => {
 // 重置提现表单
 const resetWithdrawForm = () => {
   withdrawForm.value = {
-    amount: '',
+    amount: null,
     withdrawMethod: 'bank',
     account: ''
   }

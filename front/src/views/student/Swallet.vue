@@ -34,7 +34,7 @@
         <el-form :model="rechargeForm" :rules="rechargeRules" ref="rechargeFormRef">
           <el-form-item label="充值金额" prop="amount">
             <el-input
-              v-model="rechargeForm.amount"
+              v-model.number="rechargeForm.amount"
               placeholder="请输入充值金额"
               type="number"
               min="1"
@@ -46,9 +46,9 @@
           </el-form-item>
           <el-form-item label="支付方式" prop="paymentMethod">
             <el-radio-group v-model="rechargeForm.paymentMethod">
-              <el-radio label="wechat">微信支付</el-radio>
-              <el-radio label="alipay">支付宝</el-radio>
-              <el-radio label="campusCard">校园卡</el-radio>
+              <el-radio value="wechat">微信支付</el-radio>
+              <el-radio value="alipay">支付宝</el-radio>
+              <el-radio value="campusCard">校园卡</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-form>
@@ -70,7 +70,7 @@
         <el-form :model="withdrawForm" :rules="withdrawRules" ref="withdrawFormRef">
           <el-form-item label="提现金额" prop="amount">
             <el-input
-              v-model="withdrawForm.amount"
+              v-model.number="withdrawForm.amount"
               placeholder="请输入提现金额"
               type="number"
               min="1"
@@ -83,8 +83,8 @@
           </el-form-item>
           <el-form-item label="提现方式" prop="withdrawMethod">
             <el-radio-group v-model="withdrawForm.withdrawMethod">
-              <el-radio label="wechat">微信</el-radio>
-              <el-radio label="alipay">支付宝</el-radio>
+              <el-radio value="wechat">微信</el-radio>
+              <el-radio value="alipay">支付宝</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-form>
@@ -146,13 +146,10 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { Wallet, ArrowUp, ArrowDown } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
-
-const router = useRouter()
 
 // 用户余额，与AppHeader保持一致
 const userBalance = ref('123.45')
@@ -160,14 +157,14 @@ const userBalance = ref('123.45')
 // 充值相关
 const rechargeDialogVisible = ref(false)
 const rechargeForm = ref({
-  amount: '',
+  amount: null,
   paymentMethod: 'wechat'
 })
 const rechargeFormRef = ref()
 const rechargeRules = ref({
   amount: [
     { required: true, message: '请输入充值金额', trigger: 'blur' },
-    { type: 'number', min: 1, message: '充值金额不能小于1元', trigger: 'blur' }
+    { type: 'number', min: 1, message: '充值金额不能小于1元', trigger: ['blur', 'input'] }
   ],
   paymentMethod: [
     { required: true, message: '请选择支付方式', trigger: 'change' }
@@ -177,9 +174,23 @@ const rechargeRules = ref({
 // 提现相关
 const withdrawDialogVisible = ref(false)
 const withdrawForm = ref({
-  amount: '',
+  amount: null,
   withdrawMethod: 'wechat'
 })
+// 检查提现金额是否超过余额
+const checkWithdrawAmount = (rule, value, callback) => {
+  // 确保value是数字类型
+  if (isNaN(value) || typeof value !== 'number') {
+    callback()
+    return
+  }
+  if (value > parseFloat(userBalance.value)) {
+    callback(new Error('提现金额不能超过可用余额'))
+  } else {
+    callback()
+  }
+}
+
 const withdrawFormRef = ref()
 const withdrawRules = ref({
   amount: [
@@ -192,24 +203,32 @@ const withdrawRules = ref({
   ]
 })
 
-// 检查提现金额是否超过余额
-const checkWithdrawAmount = (rule, value, callback) => {
-  if (value > parseFloat(userBalance.value)) {
-    callback(new Error('提现金额不能超过可用余额'))
-  } else {
-    callback()
-  }
+// 交易记录
+const transactions = ref([])
+
+// 保存交易记录到localStorage
+const saveTransactions = () => {
+  localStorage.setItem('transactions', JSON.stringify(transactions.value))
 }
 
-// 交易记录
-const transactions = ref([
-  { id: 1, title: '充值', type: 'recharge', amount: 50.00, time: '2024-01-23 14:30:25' },
-  { id: 2, title: '订单支付 #100123', type: 'expense', amount: 18.50, time: '2024-01-23 12:15:42' },
-  { id: 3, title: '退款 #100120', type: 'refund', amount: 15.00, time: '2024-01-22 16:45:18' },
-  { id: 4, title: '订单支付 #100118', type: 'expense', amount: 22.00, time: '2024-01-22 12:30:05' },
-  { id: 5, title: '充值', type: 'recharge', amount: 100.00, time: '2024-01-21 18:20:33' },
-  { id: 6, title: '订单支付 #100115', type: 'expense', amount: 25.50, time: '2024-01-21 12:45:12' }
-])
+// 从localStorage加载交易记录
+const loadTransactions = () => {
+  const savedTransactions = localStorage.getItem('transactions')
+  if (savedTransactions) {
+    transactions.value = JSON.parse(savedTransactions)
+  } else {
+    // 初始交易记录
+    transactions.value = [
+      { id: 1, title: '充值', type: 'recharge', amount: 50.00, time: '2024-01-23 14:30:25' },
+      { id: 2, title: '订单支付 #100123', type: 'expense', amount: 18.50, time: '2024-01-23 12:15:42' },
+      { id: 3, title: '退款 #100120', type: 'refund', amount: 15.00, time: '2024-01-22 16:45:18' },
+      { id: 4, title: '订单支付 #100118', type: 'expense', amount: 22.00, time: '2024-01-22 12:30:05' },
+      { id: 5, title: '充值', type: 'recharge', amount: 100.00, time: '2024-01-21 18:20:33' },
+      { id: 6, title: '订单支付 #100115', type: 'expense', amount: 25.50, time: '2024-01-21 12:45:12' }
+    ]
+    saveTransactions()
+  }
+}
 
 // 交易记录过滤
 const transactionFilter = ref('all')
@@ -252,7 +271,7 @@ const showWithdrawModal = () => {
 // 重置充值表单
 const resetRechargeForm = () => {
   rechargeForm.value = {
-    amount: '',
+    amount: null,
     paymentMethod: 'wechat'
   }
   if (rechargeFormRef.value) {
@@ -263,7 +282,7 @@ const resetRechargeForm = () => {
 // 重置提现表单
 const resetWithdrawForm = () => {
   withdrawForm.value = {
-    amount: '',
+    amount: null,
     withdrawMethod: 'wechat'
   }
   if (withdrawFormRef.value) {
@@ -290,13 +309,18 @@ const handleRecharge = () => {
         localStorage.setItem('userBalance', userBalance.value)
         
         // 添加交易记录
+        const now = new Date()
+        const formattedTime = now.toISOString().slice(0, 19).replace('T', ' ')
         transactions.value.unshift({
           id: Date.now(),
           title: '充值',
           type: 'recharge',
           amount: rechargeAmount,
-          time: new Date().toLocaleString('zh-CN')
+          time: formattedTime
         })
+        
+        // 保存交易记录到localStorage
+        saveTransactions()
         
         rechargeDialogVisible.value = false
         resetRechargeForm()
@@ -327,13 +351,18 @@ const handleWithdraw = () => {
         localStorage.setItem('userBalance', userBalance.value)
         
         // 添加交易记录
+        const now = new Date()
+        const formattedTime = now.toISOString().slice(0, 19).replace('T', ' ')
         transactions.value.unshift({
           id: Date.now(),
           title: '提现',
           type: 'withdraw',
           amount: withdrawAmount,
-          time: new Date().toLocaleString('zh-CN')
+          time: formattedTime
         })
+        
+        // 保存交易记录到localStorage
+        saveTransactions()
         
         withdrawDialogVisible.value = false
         resetWithdrawForm()
@@ -350,19 +379,33 @@ const loadUserBalance = () => {
   const savedBalance = localStorage.getItem('userBalance')
   if (savedBalance) {
     userBalance.value = savedBalance
+  } else {
+    // 如果localStorage没有余额，初始化一个默认值并同步到localStorage
+    localStorage.setItem('userBalance', userBalance.value)
   }
 }
 
 // 初始化
 onMounted(() => {
   loadUserBalance()
+  loadTransactions()
+  
+  // 监听localStorage变化，实现余额实时同步
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'userBalance' && event.newValue) {
+      userBalance.value = event.newValue
+    } else if (event.key === 'transactions' && event.newValue) {
+      transactions.value = JSON.parse(event.newValue)
+    }
+  })
 })
 </script>
 
 <style scoped>
 .student-wallet-page {
   min-height: 100vh;
-  background-color: #f5f7fa;
+  background: url('@/assets/banner.jpg') no-repeat center center fixed;
+  background-size: cover;
 }
 
 .main-content {

@@ -219,8 +219,8 @@
         <el-form :model="certReviewForm" label-width="80px">
           <el-form-item label="审核结果">
             <el-radio-group v-model="certReviewForm.result">
-              <el-radio label="2">通过</el-radio>
-              <el-radio label="3">拒绝</el-radio>
+              <el-radio value="2">通过</el-radio>
+              <el-radio value="3">拒绝</el-radio>
             </el-radio-group>
           </el-form-item>
           <el-form-item label="审核意见">

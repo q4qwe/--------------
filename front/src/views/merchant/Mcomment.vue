@@ -207,8 +207,8 @@
             </el-form-item>
             <el-form-item label="回复类型">
               <el-radio-group v-model="replyForm.type">
-                <el-radio label="public">公开回复</el-radio>
-                <el-radio label="private">私信回复</el-radio>
+                <el-radio value="public">公开回复</el-radio>
+                <el-radio value="private">私信回复</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-form>

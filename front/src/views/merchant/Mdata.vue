@@ -89,8 +89,8 @@
             <h3>销售趋势</h3>
             <div class="chart-actions">
               <el-radio-group v-model="salesChartType" @change="updateSalesChart">
-                <el-radio-button label="line">折线图</el-radio-button>
-                <el-radio-button label="bar">柱状图</el-radio-button>
+                <el-radio-button value="line">折线图</el-radio-button>
+                <el-radio-button value="bar">柱状图</el-radio-button>
               </el-radio-group>
             </div>
           </div>

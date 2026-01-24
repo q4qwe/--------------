@@ -380,7 +380,7 @@ import {
   ArrowDown, User, Setting, SwitchButton, ArrowLeft, ArrowRight, 
   Food, Document, Wallet, Location, Shop, School, Promotion,
   HotWater, Trophy, UserFilled, DataAnalysis, Goods, ChatLineSquare,
-  DocumentChecked, Warning
+  DocumentChecked, Warning, Stamp, Close, Van
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
@@ -484,6 +484,21 @@ onMounted(() => {
   
   // 设置当前激活的导航项
   activeNav.value = route.path
+  
+  // 监听localStorage变化，实现余额实时同步
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'userBalance' && event.newValue) {
+      userBalance.value = event.newValue
+    }
+  })
+  
+  // 每5秒轮询一次localStorage，确保余额同步
+  setInterval(() => {
+    const savedBalance = localStorage.getItem('userBalance')
+    if (savedBalance && savedBalance !== userBalance.value) {
+      userBalance.value = savedBalance
+    }
+  }, 5000)
 })
 
 // 监听路由变化，更新激活的导航项
@@ -600,18 +615,6 @@ const carouselSlides = ref([
 
 // 更新时间
 let timeInterval
-
-onMounted(() => {
-  updateGreeting()
-  // 每秒更新时间
-  timeInterval = setInterval(() => {
-    currentTime.value = new Date()
-    updateGreeting()
-  }, 1000)
-  
-  // 设置当前激活的导航项
-  activeNav.value = route.path
-})
 
 onUnmounted(() => {
   if (timeInterval) clearInterval(timeInterval)

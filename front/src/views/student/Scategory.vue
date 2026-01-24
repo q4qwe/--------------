@@ -582,10 +582,11 @@ const submitOrder = () => {
 }
 .common-layout-main {
   flex: 1;
-  background-image: url('@/assets/01.gif');
+  background-image: url('@/assets/banner.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  background-attachment: fixed;
   color: #333;
   padding: 20px;
   position: relative;

@@ -348,8 +348,8 @@
         </el-form-item>
         <el-form-item label="性别" prop="gender">
           <el-radio-group v-model="addDeliveryForm.gender">
-            <el-radio label="男" />
-            <el-radio label="女" />
+            <el-radio value="男" />
+            <el-radio value="女" />
           </el-radio-group>
         </el-form-item>
         <el-form-item label="年龄" prop="age">

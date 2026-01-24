@@ -406,24 +406,9 @@ onMounted(() => {
 <style scoped>
 .order-container {
   min-height: 100vh;
-  background: #f8f9fa;
-  position: relative;
-}
-
-.order-container::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: url('@/assets/banner.jpg');
+  background: url('@/assets/banner.jpg') no-repeat center center fixed;
   background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-  z-index: 0;
-  opacity: 0.1;
+  position: relative;
 }
 
 .main-content {

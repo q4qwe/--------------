@@ -372,7 +372,8 @@ onUnmounted(() => {
 <style scoped>
 .student-message-page {
   min-height: 100vh;
-  background-color: #f5f7fa;
+  background: url('@/assets/banner.jpg') no-repeat center center fixed;
+  background-size: cover;
 }
 
 .main-content {

@@ -108,11 +108,11 @@
             </div>
             <div class="faq-categories">
               <el-radio-group v-model="activeCategory" size="large">
-                <el-radio-button label="all">全部</el-radio-button>
-                <el-radio-button label="order">订单相关</el-radio-button>
-                <el-radio-button label="payment">支付相关</el-radio-button>
-                <el-radio-button label="account">账号相关</el-radio-button>
-                <el-radio-button label="delivery">配送相关</el-radio-button>
+                <el-radio-button value="all">全部</el-radio-button>
+                <el-radio-button value="order">订单相关</el-radio-button>
+                <el-radio-button value="payment">支付相关</el-radio-button>
+                <el-radio-button value="account">账号相关</el-radio-button>
+                <el-radio-button value="delivery">配送相关</el-radio-button>
               </el-radio-group>
             </div>
             <div class="faq-list">
@@ -360,7 +360,8 @@ const resetForm = () => {
 <style scoped>
 .student-customer-service-page {
   min-height: 100vh;
-  background-color: #f5f7fa;
+  background: url('@/assets/banner.jpg') no-repeat center center fixed;
+  background-size: cover;
 }
 
 .main-content {
