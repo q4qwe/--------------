@@ -10,7 +10,7 @@
               <el-icon><Food /></el-icon>
             </div>
             <div class="brand-text">
-              <h1 class="brand-name">青衿衿膳荟</h1>
+              <h1 class="brand-name">青衿膳荟</h1>
               <div class="brand-subtitle">校园智慧餐饮平台</div>
             </div>
           </div>
@@ -783,10 +783,14 @@ const handleLogout = () => {
 </script>
 
 <style scoped>
+/* 字体设置 */
+@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+
 .campus-dining-header {
   width: 100%;
   background: #ffffff;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
 }
 
 /* 顶部导航栏样式 */

@@ -1,90 +1,154 @@
 <template>
-  <div class="activity-container">
+  <div class="campus-container">
     <AppHeader />
-    <div class="banner">
-      <div class="banner-text">
-        <h1>校园活动</h1>
-        <p>参与校园活动，丰富校园生活</p>
+    
+    <!-- 校园风采展示轮播图 -->
+    <div class="full-bg">
+      <div class="campus-gallery">
+        <h2 class="section-title">校园风采展示</h2>
+        <div class="gallery-container">
+          <!-- 左侧小图 -->
+          <div class="side-images left">
+            <div 
+              v-for="(img, index) in leftSideImages" 
+              :key="'left-' + index"
+              class="side-image"
+              @click="selectImage(img)"
+              :class="{ active: selectedImage.id === img.id }"
+            >
+              <img :src="img.url" :alt="img.title" />
+            </div>
+          </div>
+          
+          <!-- 中间大图 -->
+          <div class="main-image">
+            <img :src="selectedImage.url" :alt="selectedImage.title" />
+            <div class="image-info">
+              <h3>{{ selectedImage.title }}</h3>
+              <p>{{ selectedImage.description }}</p>
+            </div>
+          </div>
+          
+          <!-- 右侧小图 -->
+          <div class="side-images right">
+            <div 
+              v-for="(img, index) in rightSideImages" 
+              :key="'right-' + index"
+              class="side-image"
+              @click="selectImage(img)"
+              :class="{ active: selectedImage.id === img.id }"
+            >
+              <img :src="img.url" :alt="img.title" />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
     
-    <div class="container">
-      <!-- 活动分类 -->
-      <div class="activity-categories">
-        <div 
-          class="category-item" 
-          v-for="category in categories" 
-          :key="category.id"
-          :class="{ active: activeCategory === category.id }"
-          @click="activeCategory = category.id"
-        >
-          {{ category.name }}
-        </div>
+    <!-- 页面标题 - 模仿图一中间的标题 -->
+    <div class="page-title">
+      <h1>校园活动</h1>
+    </div>
+    
+
+    
+    <!-- 第二层筛选栏 - 模仿图一和图二的下方筛选 -->
+    <div class="filter-nav">
+      <div 
+        v-for="filter in filters" 
+        :key="filter.id"
+        class="filter-item"
+        :class="{ active: activeFilter === filter.id }"
+        @click="selectFilter(filter.id)"
+      >
+        {{ filter.name }}
       </div>
-      
+    </div>
+    
+    <!-- 活动列表 - 模仿图三和图四的布局 -->
+    <div class="container">
+      <!-- 加载状态 -->
+      <div v-if="loading" class="loading-container">
+        <div class="loading-spinner"></div>
+        <p>加载中...</p>
+      </div>
+
+      <!-- 错误提示 -->
+      <div v-else-if="error" class="error-container">
+        <div class="error-message">
+          <i class="el-icon-warning-outline"></i>
+          <span>{{ error }}</span>
+        </div>
+        <el-button type="primary" @click="fetchActivities">重试</el-button>
+      </div>
+
       <!-- 活动列表 -->
-      <div class="activity-list">
+      <div v-else class="activity-grid">
         <div 
-          class="activity-card" 
+          class="activity-item" 
           v-for="activity in filteredActivities" 
           :key="activity.id"
           @click="viewActivityDetail(activity)"
         >
-          <div class="activity-image">
-            <img :src="activity.imageUrl" :alt="activity.title" />
-            <div class="activity-status" :class="activity.status">
-              {{ activity.status === 'ongoing' ? '进行中' : activity.status === 'upcoming' ? '即将开始' : '已结束' }}
-            </div>
+          <!-- 左上角图标 -->
+          <div class="item-icon">
+            <i class="el-icon-star-on"></i>
           </div>
-          <div class="activity-info">
-            <h3>{{ activity.title }}</h3>
-            <p class="activity-desc">{{ activity.description }}</p>
-            <div class="activity-meta">
-              <span class="activity-time">
-                <i class="el-icon-time"></i>
-                {{ formatDate(activity.startTime) }} - {{ formatDate(activity.endTime) }}
-              </span>
-              <span class="activity-location">
-                <i class="el-icon-position"></i>
-                {{ activity.location }}
-              </span>
-              <span class="activity-participants">
-                <i class="el-icon-user"></i>
-                {{ activity.participantCount }} 人参与
-              </span>
+          
+          <!-- 右上角状态标签 -->
+          <div class="item-status" :class="activity.status">
+            {{ activity.status === 'ongoing' ? '进行中' : activity.status === 'upcoming' ? '即将开始' : '已结束' }}
+          </div>
+          
+          <!-- 活动图片 -->
+          <div class="item-image">
+            <img :src="activity.imageUrl" :alt="activity.title" />
+          </div>
+          
+          <!-- 活动信息 - 模仿图三的布局 -->
+          <div class="item-info">
+            <div class="item-title-group">
+              <h3 class="item-title">{{ activity.title }}</h3>
+              <div class="item-subtitle">{{ activity.title }}</div>
             </div>
-            <div class="activity-actions">
-              <el-button 
-                type="primary" 
-                size="small" 
+            <p class="item-description">{{ activity.description }}</p>
+            
+            <div class="item-actions">
+              <button 
+                class="btn-participate"
                 @click.stop="joinActivity(activity)"
                 v-if="activity.status === 'ongoing' && !activity.joined"
               >
                 立即参与
-              </el-button>
-              <el-button 
-                type="success" 
-                size="small" 
+              </button>
+              <button 
+                class="btn-participated"
                 disabled
                 v-else-if="activity.joined"
               >
                 已参与
-              </el-button>
-              <el-button 
-                type="info" 
-                size="small" 
+              </button>
+              <button 
+                class="btn-upcoming"
+                disabled
+                v-else-if="activity.status === 'upcoming'"
+              >
+                即将开始
+              </button>
+              <button 
+                class="btn-ended"
                 disabled
                 v-else
               >
-                {{ activity.status === 'upcoming' ? '即将开始' : '已结束' }}
-              </el-button>
-              <el-button 
-                type="default" 
-                size="small" 
-                @click.stop="shareActivity(activity)"
+                已结束
+              </button>
+              
+              <button 
+                class="btn-detail"
+                @click.stop="viewActivityDetail(activity)"
               >
-                分享
-              </el-button>
+                查看详情
+              </button>
             </div>
           </div>
         </div>
@@ -162,29 +226,37 @@
         </el-button>
       </template>
     </el-dialog>
+    
     <AppFooter />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AppHeader from '../../components/common/AppHeader.vue'
 import AppFooter from '../../components/common/AppFooter.vue'
+import { activityApi } from '../../api/activity/activity-api.js'
 
-const router = useRouter()
+// 轮播图状态
+const activeBannerIndex = ref(0)
 
 // 状态管理
-const activeCategory = ref('all')
 const currentPage = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 const dialogVisible = ref(false)
 const selectedActivity = ref({})
 
-// 活动分类
-const categories = ref([
+// 加载状态
+const loading = ref(false)
+const error = ref('')
+
+// 用户信息（假设从登录状态获取）
+const userId = ref(1) // 实际项目中应从登录状态获取
+
+// 筛选栏状态
+const filters = ref([
   { id: 'all', name: '全部' },
   { id: 'culture', name: '文化节' },
   { id: 'cooking', name: '厨艺活动' },
@@ -192,97 +264,132 @@ const categories = ref([
   { id: 'exhibition', name: '展览活动' },
   { id: 'other', name: '其他活动' }
 ])
+const activeFilter = ref('all')
 
-// 活动数据
-const activities = ref([
+// 轮播图数据 - 校园风采展示
+const galleryImages = ref([
   {
     id: 1,
     title: '第十届校园美食文化节',
-    description: '为期一周的校园美食文化节，展示各种美食文化，还有厨艺比赛等你来参加！',
-    detail: '第十届校园美食文化节将于本周一正式开始，为期一周。本次活动将展示来自全国各地的美食文化，包括川菜、粤菜、鲁菜等八大菜系。活动期间还将举办厨艺比赛、美食品尝会、烹饪技巧讲座等多种活动。欢迎全校师生积极参与！',
-    imageUrl: '../../assets/640.gif',
-    startTime: '2024-01-15T09:00:00',
-    endTime: '2024-01-21T18:00:00',
-    location: '校园中央广场',
-    participantCount: 567,
-    status: 'ongoing',
-    category: 'culture',
-    createTime: '2024-01-10T08:00:00',
-    rules: '1. 所有在校师生均可参与\n2. 厨艺比赛需要提前报名\n3. 美食品尝会免费参与\n4. 遵守活动现场秩序',
-    joined: false
+    description: '为期一周的校园美食盛宴，展示各地美食文化，等你来品鉴',
+    url: '../assets/campus-food1.png'
   },
   {
     id: 2,
     title: '校园厨艺大赛',
-    description: '展示你的烹饪才华，赢取丰厚奖品！',
-    detail: '校园厨艺大赛是校园美食文化节的重要组成部分。本次比赛分为专业组和业余组，专业组面向食堂厨师，业余组面向在校学生。比赛将评选出金、银、铜奖，获奖者将获得丰厚奖品和荣誉证书。',
-    imageUrl: '../../assets/641.jpg',
-    startTime: '2024-01-18T14:00:00',
-    endTime: '2024-01-18T18:00:00',
-    location: '食堂二楼大厅',
-    participantCount: 123,
-    status: 'upcoming',
-    category: 'cooking',
-    createTime: '2024-01-12T10:00:00',
-    rules: '1. 业余组限在校学生参与\n2. 比赛时间为90分钟\n3. 食材由主办方提供\n4. 需提前报名确认',
-    joined: false
+    description: '展示你的烹饪才华，赢取丰厚奖品，成为校园厨神',
+    url: '../assets/campus-food2.png'
   },
   {
     id: 3,
     title: '校园美食展览',
-    description: '展示校园特色美食，了解校园饮食文化。',
-    detail: '校园美食展览将展示校园各个食堂的特色美食，包括传统美食、创新菜品等。展览期间，你可以了解每种美食的制作过程、历史背景，还可以品尝部分美食样品。',
-    imageUrl: '../../assets/642.jpg',
-    startTime: '2024-01-10T09:00:00',
-    endTime: '2024-01-14T18:00:00',
-    location: '图书馆大厅',
-    participantCount: 345,
-    status: 'ended',
-    category: 'exhibition',
-    createTime: '2024-01-05T09:00:00',
-    joined: true
+    description: '探索校园特色美食，品味校园饮食文化',
+    url: '../assets/campus-food3.png'
   },
   {
     id: 4,
-    title: '校园烘焙体验课',
-    description: '学习烘焙技巧，制作美味甜点。',
-    detail: '校园烘焙体验课将邀请专业烘焙师授课，教授蛋糕、饼干等甜点的制作技巧。参与者将亲手制作甜点，并可以将成品带回家。课程材料由主办方提供。',
-    imageUrl: '../../assets/643.jpg',
-    startTime: '2024-01-22T14:00:00',
-    endTime: '2024-01-22T16:00:00',
-    location: '食堂三楼烘焙教室',
-    participantCount: 45,
-    status: 'upcoming',
-    category: 'cooking',
-    createTime: '2024-01-13T11:00:00',
-    rules: '1. 限30人参与，需提前报名\n2. 费用：20元/人\n3. 提供所有烘焙材料\n4. 成品可带走',
-    joined: false
+    title: '烘焙体验课',
+    description: '亲手制作美味甜点，体验烘焙乐趣，感受甜蜜时光',
+    url: '../assets/campus-food4.png'
   },
   {
     id: 5,
-    title: '校园饮食文化讲座',
-    description: '了解健康饮食知识，培养良好饮食习惯。',
-    detail: '校园饮食文化讲座将邀请营养学专家，讲解健康饮食知识、合理膳食搭配等内容。讲座将帮助同学们了解如何在校园中保持健康的饮食习惯。',
-    imageUrl: '../../assets/R-C.gif',
-    startTime: '2024-01-16T19:00:00',
-    endTime: '2024-01-16T21:00:00',
-    location: '教学楼A101',
-    participantCount: 89,
-    status: 'ongoing',
-    category: 'culture',
-    createTime: '2024-01-14T09:00:00',
-    rules: '1. 免费参与，无需报名\n2. 提前10分钟入场\n3. 可携带笔记本记录',
-    joined: false
+    title: '饮食文化讲座',
+    description: '学习健康饮食知识，培养良好饮食习惯，开启健康生活',
+    url: '../assets/campus-food5.png'
   }
 ])
+
+// 选中的轮播图片
+const selectedImage = ref(galleryImages.value[0])
+
+// 活动数据 - 从后端 API 获取
+const activities = ref([])
+
+// 获取活动列表
+const fetchActivities = async () => {
+  loading.value = true
+  error.value = ''
+  try {
+    const response = await activityApi.getActivityList(activeFilter.value, 'all')
+    activities.value = response.data?.data || []
+    total.value = activities.value.length
+  } catch (err) {
+    error.value = '获取活动列表失败'
+    console.error(err)
+  } finally {
+    loading.value = false
+  }
+}
+
+// 轮播图自动切换
+let bannerTimer = null
+
+const startBannerAutoPlay = () => {
+  if (bannerTimer) {
+    clearInterval(bannerTimer)
+  }
+  
+  bannerTimer = setInterval(() => {
+    activeBannerIndex.value = (activeBannerIndex.value + 1) % galleryImages.value.length
+  }, 5000)
+}
+
+const changeBanner = (index) => {
+  activeBannerIndex.value = index
+  startBannerAutoPlay()
+}
+
+// 计算轮播图左右两侧图片
+const leftSideImages = computed(() => {
+  const currentIndex = galleryImages.value.findIndex(img => img.id === selectedImage.value.id)
+  const leftIndices = []
+  
+  for (let i = 1; i <= 3; i++) {
+    let index = currentIndex - i
+    while (index < 0) index += galleryImages.value.length
+    leftIndices.push(index)
+  }
+  
+  return leftIndices.reverse().map(index => galleryImages.value[index])
+})
+
+const rightSideImages = computed(() => {
+  const currentIndex = galleryImages.value.findIndex(img => img.id === selectedImage.value.id)
+  const rightIndices = []
+  
+  for (let i = 1; i <= 3; i++) {
+    let index = currentIndex + i
+    while (index >= galleryImages.value.length) index -= galleryImages.value.length
+    rightIndices.push(index)
+  }
+  
+  return rightIndices.map(index => galleryImages.value[index])
+})
+
+// 筛选
+const selectFilter = async (id) => {
+  activeFilter.value = id
+  await fetchActivities()
+}
 
 // 过滤活动
 const filteredActivities = computed(() => {
   let result = [...activities.value]
   
-  // 分类过滤
-  if (activeCategory.value !== 'all') {
-    result = result.filter(activity => activity.category === activeCategory.value)
+  // 分类映射
+  const categoryMap = {
+    'culture': 'event',     // 文化节 -> event
+    'cooking': 'event',     // 厨艺活动 -> event
+    'competition': 'contest', // 比赛活动 -> contest
+    'exhibition': 'event',   // 展览活动 -> event
+    'other': 'promotion'     // 其他活动 -> promotion
+  }
+
+  // 根据分类筛选
+  if (activeFilter.value !== 'all') {
+    const targetCategory = categoryMap[activeFilter.value] || activeFilter.value
+    result = result.filter(activity => activity.category === targetCategory)
   }
   
   // 分页
@@ -292,26 +399,28 @@ const filteredActivities = computed(() => {
   return result.slice(start, end)
 })
 
-// 格式化日期
-const formatDate = (dateString) => {
-  const date = new Date(dateString)
-  return date.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+// 选择轮播图片
+const selectImage = (image) => {
+  selectedImage.value = image
 }
 
 // 查看活动详情
-const viewActivityDetail = (activity) => {
-  selectedActivity.value = activity
-  dialogVisible.value = true
+const viewActivityDetail = async (activity) => {
+  try {
+    const response = await activityApi.getActivityDetail(activity.id)
+    selectedActivity.value = response.data.data
+    // 检查用户是否已参与
+    const joinedResponse = await activityApi.checkUserJoined(activity.id, userId.value)
+    selectedActivity.value.joined = joinedResponse.data.data
+    dialogVisible.value = true
+  } catch (err) {
+    ElMessage.error('获取活动详情失败')
+    console.error(err)
+  }
 }
 
 // 参与活动
-const joinActivity = (activity) => {
+const joinActivity = async (activity) => {
   if (activity.status !== 'ongoing') {
     ElMessage.warning('该活动已结束或尚未开始')
     return
@@ -321,12 +430,18 @@ const joinActivity = (activity) => {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    activity.joined = true
-    activity.participantCount++
-    ElMessage.success('参与成功')
-    if (dialogVisible.value) {
-      dialogVisible.value = false
+  }).then(async () => {
+    try {
+      await activityApi.joinActivity(activity.id, userId.value)
+      activity.joined = true
+      activity.participantCount++
+      ElMessage.success('参与成功')
+      if (dialogVisible.value) {
+        dialogVisible.value = false
+      }
+    } catch (err) {
+      ElMessage.error('参与失败，请稍后重试')
+      console.error(err)
     }
   }).catch(() => {
     // 取消操作
@@ -348,199 +463,557 @@ const handleCurrentChange = (current) => {
   currentPage.value = current
 }
 
+// 格式化日期
+const formatDate = (dateString) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return date.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
 // 组件挂载
 onMounted(() => {
-  // 这里可以从API获取真实数据
+  startBannerAutoPlay()
+  fetchActivities()
+})
+
+// 组件卸载前清除定时器
+onUnmounted(() => {
+  if (bannerTimer) {
+    clearInterval(bannerTimer)
+  }
 })
 </script>
 
 <style scoped>
-.activity-container {
+/* 字体设置 */
+@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+
+.campus-container {
   min-height: 100vh;
-  background-color: #f5f5f5;
+   background: url('../../assets/banner5.jpg') no-repeat center center;
+  background-size: cover;
+  background-attachment: fixed;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+  background-color: rgba(255, 255, 255, 0.85);
+}
+
+/* 全景背景 */
+.full-bg {
+  width: 100%;
+  min-height: 500px;
+  background: url('../../assets/banner5.jpg') no-repeat center center;
+  background-size: cover;
+  position: relative;
+  padding: 40px 0 60px;
+   background-color: rgba(255, 255, 255, 0.85);
+}
+
+.full-bg::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(255, 255, 255, 0.85);
+  z-index: 1;
+}
+
+/* 校园风采展示轮播图 */
+.campus-gallery {
+  position: relative;
+  z-index: 2;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.section-title {
+  text-align: center;
+  font-size: 36px;
+  color: #333;
+  margin-bottom: 40px;
+  font-weight: 600;
+  position: relative;
+  padding-bottom: 15px;
+  font-family: 'Ma Shan Zheng', cursive;
+  letter-spacing: 2px;
+}
+
+.section-title::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 3px;
+  background-color: #ff4d4f;
+  border-radius: 2px;
+}
+
+.gallery-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.main-image {
+  flex: 1;
+  max-width: 800px;
+  height: 500px;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.main-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.main-image:hover img {
+  transform: scale(1.05);
+}
+
+.image-info {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+  color: white;
+  padding: 30px 20px 20px;
+}
+
+.image-info h3 {
+  font-size: 24px;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+}
+
+.image-info p {
+  font-size: 16px;
+  opacity: 0.9;
+  line-height: 1.5;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+}
+
+.side-images {
   display: flex;
   flex-direction: column;
+  gap: 15px;
+  width: 180px;
 }
 
-.banner {
-  position: relative;
-  height: 400px;
+.side-image {
+  width: 100%;
+  height: 150px;
+  border-radius: 8px;
   overflow: hidden;
-  background: url('../../assets/banner.jpg') no-repeat center center;
-  background-size: cover;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
 }
 
-.banner-text {
+.side-image:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+.side-image.active {
+  border-color: #ff4d4f;
+}
+
+.side-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.side-image::after {
+  content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.3);
+  transition: background-color 0.3s ease;
+}
+
+.side-image.active::after,
+.side-image:hover::after {
+  background-color: transparent;
+}
+
+/* 页面标题 - 模仿图一中间标题 */
+.page-title {
   text-align: center;
-  color: white;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  margin: 30px 0;
+  padding: 0 20px;
 }
 
-.container {
-  flex: 1;
+.page-title h1 {
+  font-size: 42px;
+  color: #333;
+  font-weight: 700;
+  font-family: 'Ma Shan Zheng', cursive;
+  letter-spacing: 3px;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+  position: relative;
+  display: inline-block;
 }
 
-.banner-text h1 {
-  font-size: 48px;
-  margin-bottom: 20px;
-  font-weight: bold;
+.page-title h1::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 3px;
+  background-color: #ff4d4f;
+  border-radius: 2px;
 }
 
-.banner-text p {
-  font-size: 20px;
+/* 第二层筛选栏 - 模仿图一，直接在页面上显示文字，没有边框 */
+.filter-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  background-color: #fff;
+  padding: 20px 0;
+  margin-bottom: 30px;
+  border-bottom: 1px solid #e8e8e8;
 }
 
+.filter-item {
+  padding: 8px 24px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-size: 14px;
+  color: #666;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+  position: relative;
+}
+
+.filter-item:hover {
+  color: #1890ff;
+}
+
+.filter-item.active {
+  color: #1890ff;
+  font-weight: 600;
+}
+
+.filter-item.active::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  height: 2px;
+  background-color: #1890ff;
+  border-radius: 1px;
+}
+
+/* 活动列表 - 模仿图三和图四的布局 */
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 40px 20px;
+  padding: 20px 20px 40px;
+  flex: 1;
 }
 
-.activity-categories {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 40px;
-  background-color: white;
-  border-radius: 8px;
-  padding: 10px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-}
-
-.category-item {
-  padding: 12px 24px;
-  margin: 0 10px;
-  cursor: pointer;
-  border-radius: 20px;
-  transition: all 0.3s;
-  font-size: 16px;
-}
-
-.category-item:hover {
-  background-color: #f0f0f0;
-}
-
-.category-item.active {
-  background-color: #667eea;
-  color: white;
-  font-weight: bold;
-}
-
-.activity-list {
+.activity-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
   gap: 30px;
   margin-bottom: 40px;
 }
 
-.activity-card {
+/* 活动卡片 - 模仿图三：上面图片，下面文字，没有多余的框包裹 */
+.activity-item {
   background-color: white;
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-  transition: all 0.3s;
-  cursor: pointer;
-}
-
-.activity-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 5px 20px 0 rgba(0, 0, 0, 0.15);
-}
-
-.activity-image {
-  position: relative;
-  height: 200px;
-  overflow: hidden;
-}
-
-.activity-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.5s;
-}
-
-.activity-card:hover .activity-image img {
-  transform: scale(1.05);
-}
-
-.activity-status {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  padding: 4px 12px;
   border-radius: 12px;
-  font-size: 12px;
-  font-weight: bold;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  position: relative;
+  border: 1px solid #f0f0f0;
 }
 
-.activity-status.ongoing {
+.activity-item:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+
+/* 左上角图标 */
+.item-icon {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  width: 32px;
+  height: 32px;
+  background-color: #52c41a;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  z-index: 2;
+  font-size: 16px;
+}
+
+/* 右上角状态标签 */
+.item-status {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  padding: 6px 16px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  z-index: 2;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+}
+
+.item-status.ongoing {
   background-color: #52c41a;
   color: white;
 }
 
-.activity-status.upcoming {
+.item-status.upcoming {
   background-color: #1890ff;
   color: white;
 }
 
-.activity-status.ended {
+.item-status.ended {
   background-color: #999;
   color: white;
 }
 
-.activity-info {
+/* 活动图片 */
+.item-image {
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+}
+
+.item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.activity-item:hover .item-image img {
+  transform: scale(1.05);
+}
+
+/* 活动信息 */
+.item-info {
   padding: 20px;
 }
 
-.activity-info h3 {
-  font-size: 18px;
-  font-weight: bold;
-  color: #333;
-  margin-bottom: 10px;
-  line-height: 1.4;
+.item-title-group {
+  margin-bottom: 12px;
+  position: relative;
+  padding-left: 10px;
 }
 
-.activity-desc {
+.item-title-group::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  background-color: #1890ff;
+  border-radius: 2px;
+}
+
+.item-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #333;
+  margin-bottom: 5px;
+  line-height: 1.4;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+}
+
+.item-subtitle {
   font-size: 14px;
   color: #666;
-  margin-bottom: 15px;
+  font-weight: 500;
+  margin-bottom: 10px;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+}
+
+.item-description {
+  font-size: 14px;
+  color: #666;
   line-height: 1.6;
+  margin-bottom: 20px;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+  min-height: 66px;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.activity-meta {
+.item-actions {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 20px;
-  font-size: 14px;
-  color: #999;
-}
-
-.activity-meta span {
-  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 5px;
+  padding-top: 15px;
+  border-top: 1px solid #f0f0f0;
 }
 
-.activity-actions {
-  display: flex;
-  gap: 10px;
+/* 按钮样式 */
+.btn-participate,
+.btn-participated,
+.btn-upcoming,
+.btn-ended,
+.btn-detail {
+  padding: 8px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: 1px solid transparent;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
 }
 
+.btn-participate {
+  background-color: #1890ff;
+  color: white;
+  border-color: #1890ff;
+}
+
+.btn-participate:hover {
+  background-color: #40a9ff;
+  border-color: #40a9ff;
+}
+
+.btn-participated {
+  background-color: #b7eb8f;
+  color: #389e0d;
+  border-color: #b7eb8f;
+  cursor: not-allowed;
+}
+
+.btn-upcoming {
+  background-color: #91d5ff;
+  color: #096dd9;
+  border-color: #91d5ff;
+  cursor: not-allowed;
+}
+
+.btn-ended {
+  background-color: #d9d9d9;
+  color: #595959;
+  border-color: #d9d9d9;
+  cursor: not-allowed;
+}
+
+.btn-detail {
+  background-color: white;
+  color: #1890ff;
+  border-color: #1890ff;
+}
+
+.btn-detail:hover {
+  background-color: #e6f7ff;
+  border-color: #40a9ff;
+}
+
+/* 分页 */
 .pagination {
   display: flex;
   justify-content: center;
   margin-top: 40px;
 }
 
+/* 加载状态 */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 0;
+  gap: 20px;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #f3f3f3;
+  border-top: 3px solid #1890ff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-container p {
+  font-size: 16px;
+  color: #666;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+}
+
+/* 错误提示 */
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 0;
+  gap: 20px;
+}
+
+.error-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  color: #ff4d4f;
+  background-color: #fff2f0;
+  padding: 15px 20px;
+  border-radius: 6px;
+  border: 1px solid #ffccc7;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+}
+
+.error-message i {
+  font-size: 20px;
+}
+
+/* 活动详情弹窗 */
 .activity-detail {
   display: flex;
   gap: 30px;
@@ -551,6 +1024,7 @@ onMounted(() => {
   height: 300px;
   overflow: hidden;
   border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .detail-image img {
@@ -579,6 +1053,7 @@ onMounted(() => {
   gap: 8px;
   font-size: 14px;
   color: #666;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
 }
 
 .detail-content {
@@ -587,10 +1062,13 @@ onMounted(() => {
 
 .detail-content h4,
 .detail-rules h4 {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: bold;
   color: #333;
   margin-bottom: 10px;
+  padding-bottom: 5px;
+  border-bottom: 2px solid #1890ff;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
 }
 
 .detail-content p,
@@ -598,36 +1076,103 @@ onMounted(() => {
   font-size: 14px;
   color: #666;
   line-height: 1.6;
+  white-space: pre-line;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
+}
+
+/* 响应式设计 */
+@media (max-width: 1200px) {
+  .gallery-container {
+    flex-direction: column;
+  }
+  
+  .main-image {
+    width: 100%;
+    max-width: 100%;
+    height: 400px;
+    order: 1;
+  }
+  
+  .side-images {
+    flex-direction: row;
+    width: 100%;
+    order: 2;
+    margin-top: 20px;
+  }
+  
+  .side-image {
+    flex: 1;
+    height: 120px;
+  }
+  
+  .nav-items {
+    gap: 30px;
+  }
+  
+  .activity-grid {
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  }
 }
 
 @media (max-width: 768px) {
-  .banner {
-    height: 250px;
+  .full-bg {
+    padding: 20px 0 30px;
   }
   
-  .banner-text h1 {
+  .section-title {
+    font-size: 28px;
+    margin-bottom: 20px;
+  }
+  
+  .page-title h1 {
     font-size: 32px;
   }
   
-  .banner-text p {
-    font-size: 16px;
+  .main-image {
+    height: 300px;
   }
   
-  .container {
-    padding: 20px 15px;
+  .image-info {
+    padding: 20px 15px 15px;
   }
   
-  .activity-categories {
-    flex-wrap: wrap;
+  .image-info h3 {
+    font-size: 20px;
   }
   
-  .category-item {
-    margin: 5px;
-    padding: 10px 20px;
+  .image-info p {
     font-size: 14px;
   }
   
-  .activity-list {
+  .nav-items {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  
+  .nav-item {
+    min-width: 60px;
+  }
+  
+  .nav-text {
+    font-size: 14px;
+  }
+  
+  .filter-nav {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 15px 0;
+  }
+  
+  .filter-item {
+    padding: 6px 16px;
+    font-size: 13px;
+  }
+  
+  .container {
+    padding: 15px 15px 30px;
+  }
+  
+  .activity-grid {
     grid-template-columns: 1fr;
     gap: 20px;
   }
@@ -644,6 +1189,63 @@ onMounted(() => {
   .detail-meta {
     flex-direction: column;
     gap: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .main-image {
+    height: 250px;
+  }
+  
+  .side-images {
+    flex-wrap: wrap;
+  }
+  
+  .side-image {
+    flex: 0 0 calc(50% - 10px);
+    height: 100px;
+  }
+  
+  .image-info h3 {
+    font-size: 18px;
+  }
+  
+  .image-info p {
+    font-size: 13px;
+  }
+  
+  .page-title h1 {
+    font-size: 24px;
+  }
+  
+  .nav-items {
+    gap: 10px;
+  }
+  
+  .nav-item {
+    min-width: 50px;
+  }
+  
+  .nav-text {
+    font-size: 12px;
+  }
+  
+  .filter-item {
+    font-size: 12px;
+    padding: 4px 12px;
+  }
+  
+  .item-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .btn-participate,
+  .btn-participated,
+  .btn-upcoming,
+  .btn-ended,
+  .btn-detail {
+    width: 100%;
   }
 }
 </style>

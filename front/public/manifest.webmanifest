@@ -1,0 +1,16 @@
+{
+  "name": "青衿膳荟-校园智慧餐饮平台",
+  "short_name": "校园餐饮",
+  "description": "校园智慧餐饮平台，提供便捷的点餐服务",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

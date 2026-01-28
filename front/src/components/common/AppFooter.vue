@@ -4,7 +4,7 @@
     <!-- 首页额外信息 -->
     <div class="footer-extra" v-if="isHome">
       <div class="extra-left">
-        <div class="extra-title">青衿衿膳荟 · 今日服务</div>
+        <div class="extra-title">青衿膳荟 · 今日服务</div>
         <div class="extra-text">甄选餐品 / 热门爆款 / 搭配推荐 · 下单更省心</div>
       </div>
       <div class="extra-right">
@@ -158,10 +158,14 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 字体设置 */
+@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+
 .footer-wrap {
   width: 100%;
   background: #f8f9fa;
   margin-top: auto;
+  font-family: '华文中宋', 'STZhongsong', 'SimSun', serif;
 }
 
 /* 底部额外信息样式 */
