@@ -2,7 +2,7 @@
   <div class="login-container">
     <div class="login-box">
       <div class="logo">
-        <img src="../../assets/logo.svg" alt="校园餐厅平台" />
+        <img src="../../assets/logo.jpg" alt="校园餐厅平台" />
         <h1>青衿膳荟</h1>
         <p>校园智慧餐饮平台</p>
       </div>

@@ -7,7 +7,7 @@
         <div class="brand-section">
           <div class="logo" @click="goToHome">
             <div class="logo-icon">
-              <el-icon><Food /></el-icon>
+              <img src="../../assets/logo.jpg" alt="青衿膳荟" />
             </div>
             <div class="brand-text">
               <h1 class="brand-name">青衿膳荟</h1>
@@ -74,7 +74,7 @@
                   class="user-avatar"
                 />
                 <div class="user-info">
-                  <div class="user-name">{{ userName }}</div>
+                  <div class="user-name">{{ displayUserName }}</div>
                   <!-- 学生显示余额，商家显示今日收益 -->
                   <div class="user-balance" v-if="userRole === '学生'">余额: ￥{{ userBalance }}</div>
                   <div class="user-balance" v-else-if="userRole === '商家'">今日收益: ￥{{ todayIncome }}</div>
@@ -420,6 +420,28 @@ const userRole = ref('学生') // 默认学生，可切换为'商家'或'管理�
 const userName = ref('')
 const userBalance = ref('0.00') // 首次登录默认显示00.00
 const todayIncome = ref('0.00') // 商家今日收益
+
+// 计算属性：根据用户角色和姓名显示对应的称呼
+const displayUserName = computed(() => {
+  if (userRole.value === '管理员') {
+    return '管理员'
+  }
+  
+  // 提取姓氏（取姓名的第一个字符）
+  const surname = userName.value ? userName.value.charAt(0) : ''
+  
+  if (!surname) {
+    return userRole.value
+  }
+  
+  if (userRole.value === '学生') {
+    return `${surname}同学（学生）`
+  } else if (userRole.value === '商家') {
+    return `${surname}老板（商家）`
+  }
+  
+  return userName.value
+})
 
 // 从localStorage获取用户信息
 const loadUserInfo = () => {
@@ -831,14 +853,18 @@ const handleLogout = () => {
 .logo-icon {
   width: 44px;
   height: 44px;
-  background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
-  font-size: 22px;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.logo-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .brand-text {

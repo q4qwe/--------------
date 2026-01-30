@@ -272,31 +272,31 @@ const galleryImages = ref([
     id: 1,
     title: '第十届校园美食文化节',
     description: '为期一周的校园美食盛宴，展示各地美食文化，等你来品鉴',
-    url: '../assets/campus-food1.png'
+    url: '/src/assets/campus-food1.png'
   },
   {
     id: 2,
     title: '校园厨艺大赛',
     description: '展示你的烹饪才华，赢取丰厚奖品，成为校园厨神',
-    url: '../assets/campus-food2.png'
+    url: '/src/assets/campus-food2.png'
   },
   {
     id: 3,
     title: '校园美食展览',
     description: '探索校园特色美食，品味校园饮食文化',
-    url: '../assets/campus-food3.png'
+    url: '/src/assets/campus-food3.png'
   },
   {
     id: 4,
     title: '烘焙体验课',
     description: '亲手制作美味甜点，体验烘焙乐趣，感受甜蜜时光',
-    url: '../assets/campus-food4.png'
+    url: '/src/assets/campus-food4.png'
   },
   {
     id: 5,
     title: '饮食文化讲座',
     description: '学习健康饮食知识，培养良好饮食习惯，开启健康生活',
-    url: '../assets/campus-food5.png'
+    url: '/src/assets/campus-food5.png'
   }
 ])
 
