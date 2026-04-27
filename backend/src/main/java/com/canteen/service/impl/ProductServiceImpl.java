@@ -27,6 +27,13 @@ public class ProductServiceImpl extends ServiceImpl<ProductMapper, Product> impl
     }
 
     @Override
+    public Result<IPage<Product>> getProductByCategoryId(Long categoryId, Integer pageNum, Integer pageSize) {
+        Page<Product> page = new Page<>(pageNum, pageSize);
+        IPage<Product> productIPage = baseMapper.selectByCategoryId(page, categoryId);
+        return Result.success(productIPage);
+    }
+
+    @Override
     public Result<Product> getProductById(Long id) {
         Product product = getById(id);
         if (product == null) {

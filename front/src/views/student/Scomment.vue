@@ -58,7 +58,7 @@
             <el-input
               type="textarea"
               v-model="commentForm.content"
-              :rows="4"
+              :rows="8"
               placeholder="请详细描述您的用餐体验..."
               maxlength="500"
               show-word-limit
@@ -92,7 +92,7 @@
           
           <div class="form-actions">
             <el-button @click="resetCommentForm">重置</el-button>
-            <el-button type="primary" @click="submitComment" :loading="isSubmitting">
+            <el-button type="primary" @click="handleSubmitComment" :loading="isSubmitting">
               提交评论
             </el-button>
           </div>
@@ -187,6 +187,8 @@ import { ref, onMounted, reactive, computed } from 'vue';
 import { Plus } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import { useStudentStore } from '../../stores/user/student-store';
+import { submitComment as submitCommentApi, getStudentComments } from '../../api/comment/comment-api';
+import { getCompletedOrders } from '../../api/order/order-api';
 import AppHeader from '../../components/common/AppHeader.vue';
 import AppFooter from '../../components/common/AppFooter.vue';
 
@@ -203,20 +205,7 @@ const pageSize = ref(10);
 const searchKeyword = ref('');
 
 // 已完成订单列表
-const completedOrders = ref([
-  {
-    id: 1,
-    orderNo: '20260114123456',
-    merchantName: '红烧肉餐厅',
-    createdAt: new Date()
-  },
-  {
-    id: 2,
-    orderNo: '20260114123457',
-    merchantName: '宫保鸡丁店',
-    createdAt: new Date(Date.now() - 86400000)
-  }
-]);
+const completedOrders = ref([]);
 
 // 评论表单
 const commentForm = reactive({
@@ -268,7 +257,6 @@ const handleImageUpload = (file, fileList) => {
     ElMessage.warning('最多上传5张图片');
     return false;
   }
-  // 这里需要调用实际的图片上传接口，暂时模拟
   const reader = new FileReader();
   reader.onload = (e) => {
     commentForm.imageList.push(e.target.result);
@@ -278,7 +266,6 @@ const handleImageUpload = (file, fileList) => {
 
 // 处理图片删除
 const handleImageRemove = (file, fileList) => {
-  // 找到并删除对应的图片
   const index = commentForm.imageList.findIndex(img => img.includes(file.name));
   if (index > -1) {
     commentForm.imageList.splice(index, 1);
@@ -303,18 +290,30 @@ const resetCommentForm = () => {
 };
 
 // 提交评论
-const submitComment = async () => {
+const handleSubmitComment = async () => {
   if (!commentFormRef.value) return;
   
   commentFormRef.value.validate(async (valid) => {
     if (valid) {
       isSubmitting.value = true;
       try {
-        // 这里需要调用实际的提交评论接口
+        const commentData = {
+          studentId: studentStore.userInfo?.id || 1,
+          orderId: commentForm.orderId,
+          rating: commentForm.rating,
+          content: commentForm.content,
+          tasteRating: commentForm.tasteRating,
+          packageRating: commentForm.packageRating,
+          deliveryRating: commentForm.deliveryRating,
+          isAnonymous: commentForm.isAnonymous,
+          imageList: commentForm.imageList
+        };
+        await submitCommentApi(commentData);
         ElMessage.success('评论提交成功');
         resetCommentForm();
+        await loadCompletedOrders();
       } catch (error) {
-        ElMessage.error('评论提交失败');
+        ElMessage.error(error.message || '评论提交失败');
       } finally {
         isSubmitting.value = false;
       }
@@ -326,39 +325,12 @@ const submitComment = async () => {
 const getComments = async () => {
   loading.value = true;
   try {
-    // 这里需要调用实际的获取评论接口，暂时模拟
-    const mockComments = [
-      {
-        id: 1,
-        studentName: '张三',
-        rating: 5,
-        content: '味道很好，送餐速度也很快，下次还会光顾！',
-        tasteRating: 5,
-        packageRating: 5,
-        deliveryRating: 5,
-        imageList: [],
-        isAnonymous: false,
-        createdAt: new Date(),
-        merchantReply: '感谢您的好评！我们会继续努力！',
-        replyTime: new Date(Date.now() - 3600000)
-      },
-      {
-        id: 2,
-        studentName: '李四',
-        rating: 4,
-        content: '菜品不错，就是包装有点简陋',
-        tasteRating: 4,
-        packageRating: 3,
-        deliveryRating: 4,
-        imageList: [],
-        isAnonymous: false,
-        createdAt: new Date(Date.now() - 86400000),
-        merchantReply: '感谢您的反馈，我们会改进包装质量！',
-        replyTime: new Date(Date.now() - 79200000)
-      }
-    ];
-    comments.value = mockComments;
-    total.value = mockComments.length;
+    const studentId = studentStore.userInfo?.id || 1;
+    const res = await getStudentComments(studentId, pageNum.value, pageSize.value);
+    if (res.data) {
+      comments.value = res.data.records || res.data.list || [];
+      total.value = res.data.total || 0;
+    }
   } catch (error) {
     ElMessage.error('获取评论失败');
   } finally {
@@ -391,10 +363,23 @@ const formatTime = (time) => {
   return date.toLocaleString('zh-CN');
 };
 
+// 加载已完成订单
+const loadCompletedOrders = async () => {
+  try {
+    const studentId = studentStore.userInfo?.id || 1;
+    const res = await getCompletedOrders(studentId);
+    if (res.data) {
+      const allOrders = res.data.records || res.data.list || [];
+      completedOrders.value = allOrders.filter(order => order.status === 4);
+    }
+  } catch (error) {
+    console.error('获取已完成订单失败:', error);
+  }
+};
+
 // 初始化
 onMounted(() => {
-  // 加载已完成订单
-  // 这里需要调用实际的获取已完成订单接口
+  loadCompletedOrders();
 });
 </script>
 
@@ -440,6 +425,15 @@ onMounted(() => {
   font-size: 18px;
   margin-bottom: 20px;
   color: #333;
+}
+
+/* 评论输入框宽度设置 */
+.comment-form .el-form-item {
+  margin-bottom: 20px;
+}
+
+.comment-form .el-textarea {
+  width: 900px;
 }
 
 .rating-stars {

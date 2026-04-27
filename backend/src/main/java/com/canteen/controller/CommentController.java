@@ -57,6 +57,19 @@ public class CommentController {
     }
 
     /**
+     * 分页查询学生评论
+     * GET /api/comment/student?studentId=1&pageNum=1&pageSize=10
+     */
+    @GetMapping("/student")
+    public Result<IPage<Comment>> getCommentByStudentId(
+            @RequestParam Long studentId,
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize
+    ) {
+        return commentService.getCommentByStudentId(studentId, pageNum, pageSize);
+    }
+
+    /**
      * 商家回复评论
      * PUT /api/comment/reply/{commentId}
      * 请求体：{"replyContent":"感谢您的好评！"}

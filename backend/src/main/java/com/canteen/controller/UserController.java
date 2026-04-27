@@ -30,8 +30,19 @@ public class UserController {
      * 请求体：{"phone":"13800138001","password":"123456"}
      */
     @PostMapping("/login")
-    public Result<User> login(@RequestBody UserLoginDTO loginDTO) {
-        return userService.login(loginDTO.getPhone(), loginDTO.getPassword());
+    public Result<java.util.Map<String, Object>> login(@RequestBody UserLoginDTO loginDTO) {
+        Result<User> userResult = userService.login(loginDTO.getPhone(), loginDTO.getPassword());
+        if (userResult.getCode() == 200) {
+            // 生成token（这里简化处理，实际应该使用JWT）
+            String token = "mock-token-" + System.currentTimeMillis();
+            // 构建响应数据
+            java.util.Map<String, Object> response = new java.util.HashMap<>();
+            response.put("token", token);
+            response.put("userInfo", userResult.getData());
+            response.put("role", userResult.getData().getUserType() == 1 ? "student" : userResult.getData().getUserType() == 2 ? "merchant" : "admin");
+            return Result.success(response);
+        }
+        return Result.error(userResult.getMsg());
     }
 
     /**

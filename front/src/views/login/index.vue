@@ -298,17 +298,23 @@ const handleStudentLogin = async () => {
   await studentLoginFormRef.value.validate(async (valid) => {
     if (valid) {
       try {
+        console.log('登录请求参数:', {
+          username: studentLoginForm.username,
+          password: studentLoginForm.password
+        })
         const response = await studentApi.login({
           username: studentLoginForm.username,
           password: studentLoginForm.password,
           role: 'student'
         })
+        console.log('登录响应:', response)
         localStorage.setItem('token', response.token)
         localStorage.setItem('userInfo', JSON.stringify(response.userInfo))
         localStorage.setItem('role', 'student')
         ElMessage.success('登录成功')
         router.push('/student/home')
       } catch (error) {
+        console.error('登录错误:', error)
         ElMessage.error(error.message || '登录失败')
       }
     }

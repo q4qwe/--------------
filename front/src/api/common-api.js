@@ -3,7 +3,7 @@ import axios from 'axios';
 
 // 创建axios实例
 const service = axios.create({
-  baseURL: 'http://localhost:8080/api', // 后端API地址
+  baseURL: '/api', // 后端API地址（使用Vite代理）
   timeout: 10000, // 请求超时时间
   headers: {
     'Content-Type': 'application/json'

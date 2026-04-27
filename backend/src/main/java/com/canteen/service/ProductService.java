@@ -14,6 +14,9 @@ public interface ProductService extends IService<Product> {
     // 分页查询热门商品
     Result<IPage<Product>> getHotProducts(Integer pageNum, Integer pageSize);
 
+    // 分页查询分类商品
+    Result<IPage<Product>> getProductByCategoryId(Long categoryId, Integer pageNum, Integer pageSize);
+
     // 根据ID查询商品
     Result<Product> getProductById(Long id);
 

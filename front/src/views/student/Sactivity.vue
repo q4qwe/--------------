@@ -237,6 +237,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import AppHeader from '../../components/common/AppHeader.vue'
 import AppFooter from '../../components/common/AppFooter.vue'
 import { activityApi } from '../../api/activity/activity-api.js'
+import { useStudentStore } from '../../stores/user/student-store.js'
 
 // 轮播图状态
 const activeBannerIndex = ref(0)
@@ -252,8 +253,9 @@ const selectedActivity = ref({})
 const loading = ref(false)
 const error = ref('')
 
-// 用户信息（假设从登录状态获取）
-const userId = ref(1) // 实际项目中应从登录状态获取
+// 用户信息
+const studentStore = useStudentStore()
+const userId = computed(() => studentStore.userInfo?.id || 1)
 
 // 筛选栏状态
 const filters = ref([

@@ -71,12 +71,14 @@ import { ref, onMounted } from 'vue'
 import * as echarts from 'echarts'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
+import { adminApi } from '@/api/user/admin-api.js'
 
 // 统计数据
 const userCount = ref(1258)
 const merchantCount = ref(42)
 const todayOrders = ref(356)
 const todaySales = ref(12850)
+const loading = ref(false)
 
 // 图表引用
 const orderChartRef = ref(null)
@@ -95,7 +97,27 @@ const recentActivities = ref([
 onMounted(() => {
   initOrderChart()
   initMerchantChart()
+  loadSystemStats()
 })
+
+// 加载系统统计数据
+const loadSystemStats = async () => {
+  loading.value = true
+  try {
+    const response = await adminApi.getSystemStats()
+    if (response.data.success) {
+      const stats = response.data.data
+      userCount.value = stats.studentCount || 0
+      merchantCount.value = stats.merchantCount || 0
+      todayOrders.value = stats.todayOrderCount || 0
+      todaySales.value = stats.todaySalesAmount || 0
+    }
+  } catch (error) {
+    console.error('获取系统统计数据失败:', error)
+  } finally {
+    loading.value = false
+  }
+}
 
 // 初始化订单趋势图
 function initOrderChart() {

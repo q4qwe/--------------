@@ -4,7 +4,7 @@
     <!-- 首页额外信息 -->
     <div class="footer-extra" v-if="isHome">
       <div class="extra-left">
-        <div class="extra-title">青衿膳荟 · 今日服务</div>
+        <div class="extra-title">智慧食联 · 今日服务</div>
         <div class="extra-text">甄选餐品 / 热门爆款 / 搭配推荐 · 下单更省心</div>
       </div>
       <div class="extra-right">

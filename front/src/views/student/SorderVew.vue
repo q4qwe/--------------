@@ -161,6 +161,7 @@ import { useRouter } from 'vue-router';
 import { useStudentStore } from '../../stores/user/student-store';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Share, ChatLineRound, ChatDotRound, BellFilled, CopyDocument } from '@element-plus/icons-vue';
+import { getStudentOrders, updateOrderStatus, cancelOrder as cancelOrderApi } from '@/api/order/order-api';
 import AppHeader from '@/components/common/AppHeader.vue';
 import AppFooter from '@/components/common/AppFooter.vue';
 
@@ -239,57 +240,14 @@ const handleCurrentChange = (current) => {
 const fetchOrders = async () => {
   loading.value = true;
   try {
-    // 这里需要调用实际的订单接口，暂时模拟
-    const studentId = 1; // 假设当前学生ID
+    const studentId = studentStore.userInfo?.id || 1; // 从store获取学生ID或使用默认值
     const status = activeStatus.value === 'all' ? null : parseInt(activeStatus.value);
     
-    // 模拟数据
-    const mockOrders = [
-      {
-        id: 1,
-        orderNo: '20260114123456',
-        studentId: 1,
-        merchantId: 1,
-        totalAmount: 25.00,
-        discountAmount: 3.00,
-        deliveryFee: 2.00,
-        actualAmount: 24.00,
-        deliveryAddress: 'XX宿舍楼101',
-        contactName: '张三',
-        contactPhone: '13800138001',
-        orderStatus: 4,
-        createdAt: new Date(),
-        orderItems: [
-          { productName: '红烧肉', quantity: 1, unitPrice: 20.00 },
-          { productName: '米饭', quantity: 1, unitPrice: 3.00 }
-        ]
-      },
-      {
-        id: 2,
-        orderNo: '20260114123457',
-        studentId: 1,
-        merchantId: 2,
-        totalAmount: 18.00,
-        discountAmount: 0.00,
-        deliveryFee: 2.00,
-        actualAmount: 20.00,
-        deliveryAddress: 'XX宿舍楼101',
-        contactName: '张三',
-        contactPhone: '13800138001',
-        orderStatus: 5,
-        createdAt: new Date(Date.now() - 86400000),
-        orderItems: [
-          { productName: '宫保鸡丁', quantity: 1, unitPrice: 16.00 },
-          { productName: '米饭', quantity: 1, unitPrice: 2.00 }
-        ],
-        hasComment: false
-      }
-    ];
-    
-    // 过滤状态
-    const filteredOrders = status ? mockOrders.filter(o => o.orderStatus === status) : mockOrders;
-    orders.value = filteredOrders;
-    total.value = filteredOrders.length;
+    const res = await getStudentOrders(studentId, pageNum.value, pageSize.value);
+    if (res.data && res.data.records) {
+      orders.value = res.data.records;
+      total.value = res.data.total || 0;
+    }
   } catch (error) {
     ElMessage.error('获取订单失败');
   } finally {
@@ -317,7 +275,7 @@ const submitCancel = async () => {
   }
   
   try {
-    // 这里需要调用取消订单接口
+    await cancelOrderApi(currentOrderId.value, cancelForm.value.reason);
     ElMessage.success('订单已取消');
     cancelDialogVisible.value = false;
     cancelForm.value.reason = '';
@@ -331,7 +289,7 @@ const submitCancel = async () => {
 // 确认收货
 const confirmReceipt = async (orderId) => {
   try {
-    // 这里需要调用确认收货接口
+    await updateOrderStatus(orderId, 5); // 5表示已完成
     ElMessage.success('收货成功');
     // 重新获取订单列表
     fetchOrders();

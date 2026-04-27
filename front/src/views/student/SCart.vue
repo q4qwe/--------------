@@ -127,6 +127,7 @@ import {
   ArrowRight, HomeFilled 
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { getCartItems, updateCartItem, removeCartItem, clearCart as clearCartApi } from '@/api/cart/cart-api'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
 
@@ -134,22 +135,7 @@ const router = useRouter()
 
 // 购物车数据
 const cartItems = ref([])
-
-// 模拟购物车数据
-const mockCartItems = [
-  { 
-    id: 1, name: '红烧肉', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    price: 18.00, originalPrice: 22.00, description: '肥而不腻，入口即化', quantity: 2 
-  },
-  { 
-    id: 2, name: '宫保鸡丁', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    price: 15.00, description: '经典川菜，酸甜可口', quantity: 1 
-  },
-  { 
-    id: 3, name: '鱼香肉丝', image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    price: 14.00, originalPrice: 16.00, description: '鱼香风味，开胃下饭', quantity: 1 
-  }
-]
+const loading = ref(false)
 
 // 配送费
 const deliveryFee = ref(5.00)
@@ -162,9 +148,18 @@ const selectedAddress = ref({
 })
 
 // 加载购物车数据
-const loadCartItems = () => {
-  // 实际应从API获取
-  cartItems.value = mockCartItems
+const loadCartItems = async () => {
+  loading.value = true
+  try {
+    const res = await getCartItems()
+    if (res.data) {
+      cartItems.value = res.data
+    }
+  } catch (error) {
+    ElMessage.error('获取购物车失败')
+  } finally {
+    loading.value = false
+  }
 }
 
 // 计算总价
@@ -175,39 +170,56 @@ const totalPrice = computed(() => {
 })
 
 // 增加数量
-const increaseQuantity = (id) => {
+const increaseQuantity = async (id) => {
   const item = cartItems.value.find(item => item.id === id)
   if (item) {
     item.quantity++
-    ElMessage.success('数量已增加')
+    try {
+      await updateCartItem(id, item.quantity)
+      ElMessage.success('数量已增加')
+    } catch (error) {
+      item.quantity--
+      ElMessage.error('更新数量失败')
+    }
   }
 }
 
 // 减少数量
-const decreaseQuantity = (id) => {
+const decreaseQuantity = async (id) => {
   const item = cartItems.value.find(item => item.id === id)
   if (item && item.quantity > 1) {
     item.quantity--
-    ElMessage.success('数量已减少')
+    try {
+      await updateCartItem(id, item.quantity)
+      ElMessage.success('数量已减少')
+    } catch (error) {
+      item.quantity++
+      ElMessage.error('更新数量失败')
+    }
   }
 }
 
 // 移除商品
-const removeItem = (id) => {
+const removeItem = async (id) => {
   ElMessageBox.confirm('确定要删除这个商品吗？', '删除商品', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    cartItems.value = cartItems.value.filter(item => item.id !== id)
-    ElMessage.success('商品已删除')
+  }).then(async () => {
+    try {
+      await removeCartItem(id)
+      cartItems.value = cartItems.value.filter(item => item.id !== id)
+      ElMessage.success('商品已删除')
+    } catch (error) {
+      ElMessage.error('删除失败')
+    }
   }).catch(() => {
     // 取消删除
   })
 }
 
 // 清空购物车
-const clearCart = () => {
+const clearCart = async () => {
   if (cartItems.value.length === 0) {
     ElMessage.info('购物车已经是空的了')
     return
@@ -217,9 +229,14 @@ const clearCart = () => {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    cartItems.value = []
-    ElMessage.success('购物车已清空')
+  }).then(async () => {
+    try {
+      await clearCartApi()
+      cartItems.value = []
+      ElMessage.success('购物车已清空')
+    } catch (error) {
+      ElMessage.error('清空失败')
+    }
   }).catch(() => {
     // 取消清空
   })
@@ -258,7 +275,7 @@ onMounted(() => {
 
 .main-content {
   padding: 20px;
-  background-color: #f5f7fa;
+  background-color: rgba(245, 247, 250, 0.9);
 }
 
 .page-header {

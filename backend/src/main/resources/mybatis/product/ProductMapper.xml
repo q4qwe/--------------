@@ -15,4 +15,11 @@
         WHERE is_hot = 1 AND status = 1
         ORDER BY sales_count DESC, rating DESC
     </select>
+
+    <!-- 分页查询分类商品 -->
+    <select id="selectByCategoryId" resultType="com.canteen.entity.Product">
+        SELECT * FROM product
+        WHERE category_id = #{categoryId} AND status = 1
+        ORDER BY sort_order ASC, updated_at DESC
+    </select>
 </mapper>

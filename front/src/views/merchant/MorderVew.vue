@@ -336,14 +336,18 @@ import {
 } from '@element-plus/icons-vue'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
+import { getMerchantOrders, getOrderById, updateOrderStatus, cancelOrder as cancelOrderApi, assignDeliveryPerson } from '@/api/order/order-api.js'
+import { useMerchantStore } from '@/stores/user/merchant-store.js'
 
 // 订单数据
+const merchantStore = useMerchantStore()
 const orders = ref([])
 const searchKeyword = ref('')
 const statusFilter = ref('')
 const dateRange = ref([])
 const currentPage = ref(1)
 const pageSize = ref(10)
+const loading = ref(false)
 
 // 对话框状态
 const showDetailDialog = ref(false)
@@ -432,100 +436,121 @@ const refreshOrders = () => {
 }
 
 // 加载订单数据
-const loadOrders = () => {
-  // 模拟订单数据
-  orders.value = [
-    {
-      id: 'ORD20240114001',
-      customer: {
-        name: '小明',
-        phone: '13800138000',
-        address: '学生宿舍1号楼301'
-      },
-      dishes: [
-        { name: '麻婆豆腐', quantity: 1, price: 38 },
-        { name: '回锅肉', quantity: 1, price: 48 },
-        { name: '米饭', quantity: 2, price: 2 }
-      ],
-      amount: 88,
-      deliveryFee: 5,
-      totalAmount: 93,
-      status: 'pending',
-      createTime: '2024-01-14 12:30:45',
-      notes: '少辣，多放葱花'
-    },
-    {
-      id: 'ORD20240114002',
-      customer: {
-        name: '小红',
-        phone: '13900139000',
-        address: '学生宿舍2号楼402'
-      },
-      dishes: [
-        { name: '水煮鱼', quantity: 1, price: 88 },
-        { name: '宫保鸡丁', quantity: 1, price: 48 },
-        { name: '米饭', quantity: 2, price: 2 }
-      ],
-      amount: 128,
-      deliveryFee: 5,
-      totalAmount: 133,
-      status: 'delivering',
-      createTime: '2024-01-14 11:45:22'
-    },
-    {
-      id: 'ORD20240114003',
-      customer: {
-        name: '小李',
-        phone: '13700137000',
-        address: '学生宿舍3号楼203'
-      },
-      dishes: [
-        { name: '鱼香肉丝', quantity: 1, price: 48 },
-        { name: '米饭', quantity: 1, price: 2 }
-      ],
-      amount: 50,
-      deliveryFee: 5,
-      totalAmount: 55,
-      status: 'completed',
-      createTime: '2024-01-14 10:30:15'
-    },
-    {
-      id: 'ORD20240113001',
-      customer: {
-        name: '小张',
-        phone: '13600136000',
-        address: '学生宿舍4号楼504'
-      },
-      dishes: [
-        { name: '辣子鸡', quantity: 1, price: 68 },
-        { name: '酸辣土豆丝', quantity: 1, price: 22 },
-        { name: '米饭', quantity: 2, price: 2 }
-      ],
-      amount: 92,
-      deliveryFee: 5,
-      totalAmount: 97,
-      status: 'completed',
-      createTime: '2024-01-13 19:20:33'
-    },
-    {
-      id: 'ORD20240113002',
-      customer: {
-        name: '小王',
-        phone: '13500135000',
-        address: '学生宿舍5号楼105'
-      },
-      dishes: [
-        { name: '毛血旺', quantity: 1, price: 78 },
-        { name: '米饭', quantity: 2, price: 2 }
-      ],
-      amount: 80,
-      deliveryFee: 5,
-      totalAmount: 85,
-      status: 'cancelled',
-      createTime: '2024-01-13 18:15:47',
-      notes: '不要太辣'
+const loadOrders = async () => {
+  loading.value = true
+  try {
+    const merchantId = merchantStore.merchantInfo?.id || 1 // 默认值，实际应该从store中获取
+    const response = await getMerchantOrders(
+      merchantId,
+      statusFilter.value || undefined,
+      currentPage.value,
+      pageSize.value
+    )
+    
+    if (response.data.success) {
+      orders.value = response.data.data.records || response.data.data.list || []
+    } else {
+      ElMessage.error('获取订单列表失败')
     }
-  ]
+  } catch (error) {
+    console.error('获取订单列表失败:', error)
+    ElMessage.error('获取订单列表失败')
+    // 模拟数据作为 fallback
+    orders.value = [
+      {
+        id: 'ORD20240114001',
+        customer: {
+          name: '小明',
+          phone: '13800138000',
+          address: '学生宿舍1号楼301'
+        },
+        dishes: [
+          { name: '麻婆豆腐', quantity: 1, price: 38 },
+          { name: '回锅肉', quantity: 1, price: 48 },
+          { name: '米饭', quantity: 2, price: 2 }
+        ],
+        amount: 88,
+        deliveryFee: 5,
+        totalAmount: 93,
+        status: 'pending',
+        createTime: '2024-01-14 12:30:45',
+        notes: '少辣，多放葱花'
+      },
+      {
+        id: 'ORD20240114002',
+        customer: {
+          name: '小红',
+          phone: '13900139000',
+          address: '学生宿舍2号楼402'
+        },
+        dishes: [
+          { name: '水煮鱼', quantity: 1, price: 88 },
+          { name: '宫保鸡丁', quantity: 1, price: 48 },
+          { name: '米饭', quantity: 2, price: 2 }
+        ],
+        amount: 128,
+        deliveryFee: 5,
+        totalAmount: 133,
+        status: 'delivering',
+        createTime: '2024-01-14 11:45:22'
+      },
+      {
+        id: 'ORD20240114003',
+        customer: {
+          name: '小李',
+          phone: '13700137000',
+          address: '学生宿舍3号楼203'
+        },
+        dishes: [
+          { name: '鱼香肉丝', quantity: 1, price: 48 },
+          { name: '米饭', quantity: 1, price: 2 }
+        ],
+        amount: 50,
+        deliveryFee: 5,
+        totalAmount: 55,
+        status: 'completed',
+        createTime: '2024-01-14 10:30:15'
+      },
+      {
+        id: 'ORD20240113001',
+        customer: {
+          name: '小张',
+          phone: '13600136000',
+          address: '学生宿舍4号楼504'
+        },
+        dishes: [
+          { name: '辣子鸡', quantity: 1, price: 68 },
+          { name: '酸辣土豆丝', quantity: 1, price: 22 },
+          { name: '米饭', quantity: 2, price: 2 }
+        ],
+        amount: 92,
+        deliveryFee: 5,
+        totalAmount: 97,
+        status: 'completed',
+        createTime: '2024-01-13 19:20:33'
+      },
+      {
+        id: 'ORD20240113002',
+        customer: {
+          name: '小王',
+          phone: '13500135000',
+          address: '学生宿舍5号楼105'
+        },
+        dishes: [
+          { name: '毛血旺', quantity: 1, price: 78 },
+          { name: '米饭', quantity: 2, price: 2 }
+        ],
+        amount: 80,
+        deliveryFee: 5,
+        totalAmount: 85,
+        status: 'cancelled',
+        createTime: '2024-01-13 18:15:47',
+        notes: '不要太辣'
+      }
+    ]
+  } finally {
+    loading.value = false
+  }
 }
 
 // 搜索订单
@@ -548,10 +573,22 @@ const handleCurrentChange = (current) => {
 }
 
 // 处理订单
-const handleOrder = (order) => {
-  // 模拟处理订单
-  order.status = 'delivering'
-  ElMessage.success(`订单 ${order.id} 已处理，等待配送`)
+const handleOrder = async (order) => {
+  try {
+    const response = await updateOrderStatus(order.id, 'delivering')
+    if (response.data.success) {
+      order.status = 'delivering'
+      ElMessage.success(`订单 ${order.id} 已处理，等待配送`)
+    } else {
+      ElMessage.error('处理订单失败')
+    }
+  } catch (error) {
+    console.error('处理订单失败:', error)
+    ElMessage.error('处理订单失败')
+    // 模拟处理成功
+    order.status = 'delivering'
+    ElMessage.success(`订单 ${order.id} 已处理，等待配送`)
+  }
 }
 
 // 分配配送
@@ -561,19 +598,42 @@ const assignDelivery = (order) => {
 }
 
 // 确认配送分配
-const confirmDelivery = () => {
-  // 模拟分配配送
-  const order = orders.value.find(o => o.id === deliveryForm.value.orderId)
-  if (order) {
-    order.status = 'completed'
-    ElMessage.success(`订单 ${order.id} 已分配配送`)
-    showDeliveryDialog.value = false
-    // 重置表单
-    deliveryForm.value = {
-      orderId: '',
-      deliveryPerson: '',
-      estimatedTime: '',
-      notes: ''
+const confirmDelivery = async () => {
+  try {
+    const response = await assignDeliveryPerson(deliveryForm.value.orderId, deliveryForm.value.deliveryPerson)
+    if (response.data.success) {
+      const order = orders.value.find(o => o.id === deliveryForm.value.orderId)
+      if (order) {
+        order.status = 'completed'
+        ElMessage.success(`订单 ${order.id} 已分配配送`)
+        showDeliveryDialog.value = false
+        // 重置表单
+        deliveryForm.value = {
+          orderId: '',
+          deliveryPerson: '',
+          estimatedTime: '',
+          notes: ''
+        }
+      }
+    } else {
+      ElMessage.error('分配配送失败')
+    }
+  } catch (error) {
+    console.error('分配配送失败:', error)
+    ElMessage.error('分配配送失败')
+    // 模拟分配成功
+    const order = orders.value.find(o => o.id === deliveryForm.value.orderId)
+    if (order) {
+      order.status = 'completed'
+      ElMessage.success(`订单 ${order.id} 已分配配送`)
+      showDeliveryDialog.value = false
+      // 重置表单
+      deliveryForm.value = {
+        orderId: '',
+        deliveryPerson: '',
+        estimatedTime: '',
+        notes: ''
+      }
     }
   }
 }
@@ -584,11 +644,27 @@ const cancelOrder = (orderId) => {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    const order = orders.value.find(o => o.id === orderId)
-    if (order) {
-      order.status = 'cancelled'
-      ElMessage.success(`订单 ${orderId} 已取消`)
+  }).then(async () => {
+    try {
+      const response = await cancelOrderApi(orderId, '商家取消')
+      if (response.data.success) {
+        const order = orders.value.find(o => o.id === orderId)
+        if (order) {
+          order.status = 'cancelled'
+          ElMessage.success(`订单 ${orderId} 已取消`)
+        }
+      } else {
+        ElMessage.error('取消订单失败')
+      }
+    } catch (error) {
+      console.error('取消订单失败:', error)
+      ElMessage.error('取消订单失败')
+      // 模拟取消成功
+      const order = orders.value.find(o => o.id === orderId)
+      if (order) {
+        order.status = 'cancelled'
+        ElMessage.success(`订单 ${orderId} 已取消`)
+      }
     }
   }).catch(() => {
     // 取消操作

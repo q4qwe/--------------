@@ -47,6 +47,19 @@ public class ProductController {
     }
 
     /**
+     * 分页查询分类商品
+     * GET /api/product/category/{categoryId}?pageNum=1&pageSize=10
+     */
+    @GetMapping("/category/{categoryId}")
+    public Result<IPage<Product>> getProductByCategoryId(
+            @PathVariable Long categoryId,
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize
+    ) {
+        return productService.getProductByCategoryId(categoryId, pageNum, pageSize);
+    }
+
+    /**
      * 根据ID查询商品
      * GET /api/product/{id}
      */

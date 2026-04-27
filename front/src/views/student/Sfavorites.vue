@@ -87,7 +87,7 @@
                   </div>
                   <div class="item-description">{{ item.description }}</div>
                   <div class="item-actions">
-                    <el-button type="primary" size="small" @click="addToCart(item)">
+                    <el-button type="primary" size="small" @click="addToCartHandler(item)">
                       <el-icon><ShoppingCart /></el-icon>
                       加入购物车
                     </el-button>
@@ -148,8 +148,11 @@ import {
 import { ElMessage } from 'element-plus'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
+import { useStudentStore } from '../../stores/user/student-store.js'
+import { addToCart } from '../../api/cart/cart-api.js'
 
 const router = useRouter()
+const studentStore = useStudentStore()
 
 // 活跃标签页
 const activeTab = ref('canteens')
@@ -159,52 +162,58 @@ const canteenFavorites = ref([])
 const dishFavorites = ref([])
 const activityFavorites = ref([])
 
-// 模拟收藏数据
-const mockCanteenFavorites = [
-  { 
-    id: 1, name: '三食堂', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    rating: 4.8, tags: ['川菜', '快餐', '性价比高'] 
-  },
-  { 
-    id: 2, name: '清真食堂', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    rating: 4.6, tags: ['清真', '西北菜', '面食'] 
-  }
-]
-
-const mockDishFavorites = [
-  { 
-    id: 1, name: '红烧肉', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    price: 18.00, originalPrice: 22.00, description: '肥而不腻，入口即化' 
-  },
-  { 
-    id: 2, name: '宫保鸡丁', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    price: 15.00, description: '经典川菜，酸甜可口' 
-  },
-  { 
-    id: 3, name: '鱼香肉丝', image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    price: 14.00, originalPrice: 16.00, description: '鱼香风味，开胃下饭' 
-  }
-]
-
-const mockActivityFavorites = [
-  { 
-    id: 1, title: '校园美食节', image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    time: '2024-03-15 10:00-16:00', location: '中心广场', 
-    description: '品尝各地美食，参与烹饪比赛' 
-  },
-  { 
-    id: 2, title: '厨艺大赛', image: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
-    time: '2024-04-20 14:00-18:00', location: '大学生活动中心', 
-    description: '展示你的厨艺才华，赢取丰厚奖品' 
-  }
-]
-
 // 加载收藏数据
-const loadFavorites = () => {
-  // 实际应从API获取
-  canteenFavorites.value = mockCanteenFavorites
-  dishFavorites.value = mockDishFavorites
-  activityFavorites.value = mockActivityFavorites
+const loadFavorites = async () => {
+  const studentId = studentStore.userInfo?.id || 1
+  try {
+    // 这里应该调用真实的API获取收藏数据
+    // 暂时使用模拟数据
+    const mockCanteenFavorites = [
+      { 
+        id: 1, name: '三食堂', image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
+        rating: 4.8, tags: ['川菜', '快餐', '性价比高'] 
+      },
+      { 
+        id: 2, name: '清真食堂', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
+        rating: 4.6, tags: ['清真', '西北菜', '面食'] 
+      }
+    ]
+
+    const mockDishFavorites = [
+      { 
+        id: 1, name: '红烧肉', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
+        price: 18.00, originalPrice: 22.00, description: '肥而不腻，入口即化' 
+      },
+      { 
+        id: 2, name: '宫保鸡丁', image: 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
+        price: 15.00, description: '经典川菜，酸甜可口' 
+      },
+      { 
+        id: 3, name: '鱼香肉丝', image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
+        price: 14.00, originalPrice: 16.00, description: '鱼香风味，开胃下饭' 
+      }
+    ]
+
+    const mockActivityFavorites = [
+      { 
+        id: 1, title: '校园美食节', image: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
+        time: '2024-03-15 10:00-16:00', location: '中心广场', 
+        description: '品尝各地美食，参与烹饪比赛' 
+      },
+      { 
+        id: 2, title: '厨艺大赛', image: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80', 
+        time: '2024-04-20 14:00-18:00', location: '大学生活动中心', 
+        description: '展示你的厨艺才华，赢取丰厚奖品' 
+      }
+    ]
+
+    canteenFavorites.value = mockCanteenFavorites
+    dishFavorites.value = mockDishFavorites
+    activityFavorites.value = mockActivityFavorites
+  } catch (error) {
+    ElMessage.error('获取收藏数据失败')
+    console.error('获取收藏数据失败:', error)
+  }
 }
 
 // 标签页切换
@@ -213,21 +222,37 @@ const handleTabChange = () => {
 }
 
 // 移除收藏
-const removeFavorite = (type, id) => {
-  if (type === 'canteens') {
-    canteenFavorites.value = canteenFavorites.value.filter(item => item.id !== id)
-  } else if (type === 'dishes') {
-    dishFavorites.value = dishFavorites.value.filter(item => item.id !== id)
-  } else if (type === 'activities') {
-    activityFavorites.value = activityFavorites.value.filter(item => item.id !== id)
+const removeFavorite = async (type, id) => {
+  const studentId = studentStore.userInfo?.id || 1
+  try {
+    // 这里应该调用真实的API移除收藏
+    // 暂时使用模拟数据
+    if (type === 'canteens') {
+      canteenFavorites.value = canteenFavorites.value.filter(item => item.id !== id)
+    } else if (type === 'dishes') {
+      dishFavorites.value = dishFavorites.value.filter(item => item.id !== id)
+    } else if (type === 'activities') {
+      activityFavorites.value = activityFavorites.value.filter(item => item.id !== id)
+    }
+    ElMessage.success('已取消收藏')
+  } catch (error) {
+    ElMessage.error('取消收藏失败')
+    console.error('取消收藏失败:', error)
   }
-  ElMessage.success('已取消收藏')
 }
 
 // 添加到购物车
-const addToCart = (item) => {
-  ElMessage.success(`已将${item.name}添加到购物车`)
-  // 实际应调用购物车API
+const addToCartHandler = async (item) => {
+  try {
+    await addToCart({
+      productId: item.id,
+      quantity: 1
+    })
+    ElMessage.success(`已将${item.name}添加到购物车`)
+  } catch (error) {
+    ElMessage.error('添加到购物车失败')
+    console.error('添加到购物车失败:', error)
+  }
 }
 
 // 查看详情

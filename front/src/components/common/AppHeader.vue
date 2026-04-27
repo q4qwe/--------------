@@ -10,8 +10,8 @@
               <img src="../../assets/logo.jpg" alt="青衿膳荟" />
             </div>
             <div class="brand-text">
-              <h1 class="brand-name">青衿膳荟</h1>
-              <div class="brand-subtitle">校园智慧餐饮平台</div>
+              <h1 class="brand-name">智慧食联</h1>
+              <div class="brand-subtitle">校园餐饮服务系统</div>
             </div>
           </div>
         </div>

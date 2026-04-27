@@ -118,25 +118,13 @@ import {
   Location, Plus, Star, EditPen, Delete 
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { getAddressList, addAddress, updateAddress, deleteAddress as deleteAddressApi, setDefaultAddress as setDefaultAddressApi } from '@/api/address/address-api'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
 
 // 地址数据
 const addresses = ref([])
-
-// 模拟地址数据
-const mockAddresses = [
-  { 
-    id: 1, name: '张三', phone: '138****8888', 
-    province: '北京市', city: '北京市', district: '海淀区', detail: '学生宿舍1号楼301室', 
-    isDefault: true 
-  },
-  { 
-    id: 2, name: '张三', phone: '138****8888', 
-    province: '北京市', city: '北京市', district: '海淀区', detail: '教学楼B座502室', 
-    isDefault: false 
-  }
-]
+const loading = ref(false)
 
 // 对话框状态
 const addressDialogVisible = ref(false)
@@ -214,9 +202,18 @@ const regionOptions = [
 ]
 
 // 加载地址数据
-const loadAddresses = () => {
-  // 实际应从API获取
-  addresses.value = mockAddresses
+const loadAddresses = async () => {
+  loading.value = true
+  try {
+    const res = await getAddressList()
+    if (res.data) {
+      addresses.value = res.data
+    }
+  } catch (error) {
+    ElMessage.error('获取地址失败')
+  } finally {
+    loading.value = false
+  }
 }
 
 // 显示添加地址对话框
@@ -264,50 +261,55 @@ const handleRegionChange = (value) => {
 }
 
 // 保存地址
-const saveAddress = () => {
+const saveAddress = async () => {
   if (addressFormRef.value) {
-    addressFormRef.value.validate((valid) => {
+    addressFormRef.value.validate(async (valid) => {
       if (valid) {
-        if (isEditing.value) {
-          // 编辑现有地址
-          const index = addresses.value.findIndex(item => item.id === addressForm.value.id)
-          if (index !== -1) {
-            addresses.value[index] = { ...addressForm.value }
+        try {
+          if (isEditing.value) {
+            // 编辑现有地址
+            await updateAddress(addressForm.value.id, addressForm.value)
             ElMessage.success('地址已更新')
+          } else {
+            // 添加新地址
+            await addAddress(addressForm.value)
+            ElMessage.success('地址已添加')
           }
-        } else {
-          // 添加新地址
-          const newId = addresses.value.length > 0 ? Math.max(...addresses.value.map(item => item.id)) + 1 : 1
-          addresses.value.push({
-            ...addressForm.value,
-            id: newId
-          })
-          ElMessage.success('地址已添加')
+          addressDialogVisible.value = false
+          await loadAddresses()
+        } catch (error) {
+          ElMessage.error('保存失败，请重试')
         }
-        addressDialogVisible.value = false
       }
     })
   }
 }
 
 // 设置默认地址
-const setDefaultAddress = (id) => {
-  // 将所有地址设为非默认，然后将当前地址设为默认
-  addresses.value.forEach(item => {
-    item.isDefault = item.id === id
-  })
-  ElMessage.success('已设为默认地址')
+const setDefaultAddress = async (id) => {
+  try {
+    await setDefaultAddressApi(id)
+    ElMessage.success('已设为默认地址')
+    await loadAddresses()
+  } catch (error) {
+    ElMessage.error('设置失败，请重试')
+  }
 }
 
 // 删除地址
-const deleteAddress = (id) => {
+const deleteAddress = async (id) => {
   ElMessageBox.confirm('确定要删除这个地址吗？', '删除地址', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    addresses.value = addresses.value.filter(item => item.id !== id)
-    ElMessage.success('地址已删除')
+  }).then(async () => {
+    try {
+      await deleteAddressApi(id)
+      addresses.value = addresses.value.filter(item => item.id !== id)
+      ElMessage.success('地址已删除')
+    } catch (error) {
+      ElMessage.error('删除失败，请重试')
+    }
   }).catch(() => {
     // 取消删除
   })

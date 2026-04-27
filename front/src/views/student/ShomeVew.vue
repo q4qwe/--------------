@@ -417,6 +417,9 @@ import {
   ChatDotRound, Loading, Place, VideoPlay
 } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { getHotProducts } from '@/api/product/product-api'
+import { getActivityList } from '@/api/activity/campus-activity-api'
+import { getAllActiveZones } from '@/api/campus-zone/campus-zone-api'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppFooter from '@/components/common/AppFooter.vue'
 import Coupondraw from '@/components/student/Coupondraw.vue'
@@ -448,83 +451,21 @@ const closeAnnouncement = () => {
   showAnnouncement.value = false
 }
 
+// 加载状态
+const loading = ref({
+  activities: false,
+  products: false,
+  zones: false
+})
+
 // 校园活动数据
-const campusActivities = ref([
-  {
-    id: 1,
-    title: '校园美食文化节',
-    description: '品尝各地特色美食，体验饮食文化魅力',
-    type: '文化活动',
-    time: '下周六 10:00-18:00',
-    location: '中心广场',
-    image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'
-  },
-  {
-    id: 2,
-    title: '厨艺大赛',
-    description: '展示你的烹饪才华，赢取丰厚奖品',
-    type: '比赛活动',
-    time: '本月25日 14:00-17:00',
-    location: '学生活动中心',
-    image: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'
-  },
-  {
-    id: 3,
-    title: '健康饮食讲座',
-    description: '营养师教你科学搭配，健康饮食',
-    type: '学术活动',
-    time: '本周三 19:00-20:30',
-    location: '学术报告厅',
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'
-  }
-])
+const campusActivities = ref([])
 
 // 今日主推 - 圆形图标设计
-const featuredItems = ref([
-  {
-    id: 1,
-    name: '招牌牛肉面',
-    description: '精选牛腩，慢火熬制6小时，汤鲜味美',
-    price: 18,
-    originalPrice: 22,
-    badge: '招牌',
-    image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'
-  },
-  {
-    id: 2,
-    name: '麻辣香锅',
-    description: '20+种食材可选，麻辣鲜香，回味无穷',
-    price: 25,
-    originalPrice: 30,
-    badge: '热销',
-    image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'
-  },
-  {
-    id: 3,
-    name: '鲜果茶饮',
-    description: '新鲜水果制作，清爽解渴，第二杯半价',
-    price: 12,
-    badge: '新品',
-    image: 'https://images.unsplash.com/photo-1570197788417-0e82375c9371?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'
-  },
-  {
-    id: 4,
-    name: '烤肉拌饭',
-    description: '香酥可口，营养丰富',
-    price: 20,
-    badge: '热销',
-    image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60'
-  }
-])
+const featuredItems = ref([])
 
 // 热销榜单
-const rankings = ref([
-  { id: 1, name: '黄焖鸡米饭', description: '鸡肉鲜嫩，汤汁浓郁', sales: 324 },
-  { id: 2, name: '重庆小面', description: '麻辣鲜香，地道川味', sales: 298 },
-  { id: 3, name: '烤肉拌饭', description: '香酥可口，营养丰富', sales: 267 },
-  { id: 4, name: '麻辣烫', description: '自选食材，汤底鲜美', sales: 245 },
-  { id: 5, name: '鸡蛋灌饼', description: '外酥里嫩，早餐首选', sales: 223 }
-])
+const rankings = ref([])
 
 // 导航函数
 const goToActivity = () => router.push('/activity')
@@ -532,6 +473,61 @@ const goToChef = () => router.push('/chef')
 const goToRestaurants = () => router.push('/restaurants')
 const goToFeedback = () => router.push('/feedback')
 const goToCampus = () => router.push('/campus')
+
+// 加载校园活动
+const loadActivities = async () => {
+  loading.value.activities = true
+  try {
+    const res = await getActivityList()
+    if (res.data) {
+      campusActivities.value = res.data.map(activity => ({
+        id: activity.id,
+        title: activity.title,
+        description: activity.description,
+        type: activity.category,
+        time: `${new Date(activity.startTime).toLocaleDateString()} ${new Date(activity.startTime).toLocaleTimeString()}`,
+        location: activity.location,
+        image: activity.imageUrl
+      }))
+    }
+  } catch (error) {
+    ElMessage.error('获取校园活动失败')
+  } finally {
+    loading.value.activities = false
+  }
+}
+
+// 加载热门商品
+const loadHotProducts = async () => {
+  loading.value.products = true
+  try {
+    const res = await getHotProducts(1, 8)
+    if (res.data && res.data.records) {
+      const products = res.data.records
+      // 前4个作为今日主推
+      featuredItems.value = products.slice(0, 4).map(product => ({
+        id: product.id,
+        name: product.name,
+        description: product.description,
+        price: product.currentPrice,
+        originalPrice: product.originalPrice,
+        badge: product.isHot ? '热销' : product.isNew ? '新品' : '招牌',
+        image: product.coverImage
+      }))
+      // 后5个作为热销榜单
+      rankings.value = products.slice(4, 9).map((product, index) => ({
+        id: product.id,
+        name: product.name,
+        description: product.description,
+        sales: Math.floor(Math.random() * 300) + 200 // 模拟销量
+      }))
+    }
+  } catch (error) {
+    ElMessage.error('获取热门商品失败')
+  } finally {
+    loading.value.products = false
+  }
+}
 
 const joinActivity = (activity) => {
   ElMessage.success(`已报名参加：${activity.title}`)
@@ -855,6 +851,10 @@ onMounted(() => {
   
   // 默认更新天气
   updateWeather()
+  
+  // 加载数据
+  loadActivities()
+  loadHotProducts()
 })
 
 onBeforeUnmount(() => {

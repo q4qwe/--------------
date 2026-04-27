@@ -2,34 +2,34 @@
   <div class="campus-zone">
     <AppHeader />
     
-    <!-- 第一块：模仿图一的"热门景点"模块 -->
+    <!-- 第一块：特色窗口模块 -->
     <div class="popular-attractions">
       <!-- 标题部分 -->
       <div class="attractions-header">
-        <h2 class="main-title">热门景点</h2>
-        <p class="sub-title">Popular attractions</p>
+        <h2 class="main-title">特色窗口</h2>
+        <p class="sub-title">Featured Stalls</p>
       </div>
       
-      <!-- 内容部分 - 四个并排的景点卡片 -->
+      <!-- 内容部分 - 四个并排的窗口卡片 -->
       <div class="attractions-grid">
         <div 
           class="attraction-item" 
-          v-for="(attraction, index) in attractions" 
-          :key="attraction.id"
+          v-for="(stall, index) in currentAttractions" 
+          :key="stall.id"
         >
           <!-- 图片占位符 -->
           <div class="attraction-image">
-            <img :src="attraction.image" :alt="attraction.name" v-if="attraction.image" />
+            <img :src="stall.image" :alt="stall.name" v-if="stall.image" />
             <div class="image-placeholder" v-else>
-              <span>{{ attraction.name }}</span>
+              <span>{{ stall.name }}</span>
             </div>
           </div>
           
-          <!-- 景点名称 -->
-          <h3 class="attraction-name">{{ attraction.name }}</h3>
+          <!-- 窗口名称 -->
+          <h3 class="attraction-name">{{ stall.name }}</h3>
           
-          <!-- 景点描述 -->
-          <p class="attraction-description">{{ attraction.description }}</p>
+          <!-- 窗口描述 -->
+          <p class="attraction-description">{{ stall.description }}</p>
         </div>
       </div>
       
@@ -190,56 +190,57 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import AppHeader from '../../components/common/AppHeader.vue'
 import AppFooter from '../../components/common/AppFooter.vue'
+import { getCampusZoneList } from '../../api/campus-zone/campus-zone-api.js'
 
-// 第一块：热门景点数据
+// 第一块：特色窗口数据
 const currentAttractionGroup = ref(0)
 const attractions = ref([
   {
     id: 1,
-    name: '东方明珠',
-    description: '中国金融体系的中心，也是娱乐场所',
+    name: '川菜窗口',
+    description: '正宗川菜，麻辣鲜香，满足你的味蕾',
     image: '../../assets/attraction1.jpg'
   },
   {
     id: 2,
-    name: '南京路',
-    description: '是一个可供游客休闲观光的场所',
+    name: '粤菜窗口',
+    description: '粤菜经典，清淡鲜美，营养健康',
     image: '../../assets/attraction2.jpg'
   },
   {
     id: 3,
-    name: '陆家嘴',
-    description: '现代化的金融中心，高楼林立',
+    name: '面食窗口',
+    description: '各类面食，口感丰富，温暖身心',
     image: '../../assets/attraction3.jpg'
   },
   {
     id: 4,
-    name: '外滩码头',
-    description: '历史悠久的码头，欣赏黄浦江美景',
+    name: '快餐窗口',
+    description: '快速便捷，营养均衡，适合赶时间的同学',
     image: '../../assets/attraction4.jpg'
   },
   {
     id: 5,
-    name: '校园美食街',
-    description: '汇集各地特色小吃，满足你的味蕾',
+    name: '清真窗口',
+    description: '符合清真标准，口味独特，食材新鲜',
     image: '../../assets/attraction5.jpg'
   },
   {
     id: 6,
-    name: '图书馆广场',
-    description: '安静的学习环境，适合阅读和思考',
+    name: '甜品窗口',
+    description: '各类甜品，口感甜蜜，治愈心情',
     image: '../../assets/attraction6.jpg'
   },
   {
     id: 7,
-    name: '体育馆',
-    description: '现代化的体育设施，丰富校园生活',
+    name: '水果窗口',
+    description: '新鲜水果，营养丰富，补充维生素',
     image: '../../assets/attraction7.jpg'
   },
   {
     id: 8,
-    name: '校园湖景',
-    description: '优美的自然风光，放松心情的好地方',
+    name: '特色小吃',
+    description: '地方特色小吃，品种丰富，回味无穷',
     image: '../../assets/attraction8.jpg'
   }
 ])
@@ -291,7 +292,7 @@ const categories = ref([
   { id: 'festival', name: '节日特供' },
   { id: 'cooperation', name: '校企合作' },
   { id: 'sports', name: '运动营养' },
-  { id: 'academic', name: '学术交流' }
+  { id: 'nutrition', name: '营养搭配' }
 ])
 
 // 网格内容数据
@@ -300,7 +301,7 @@ const gridItems = ref([])
 // 自动轮播定时器
 let alternatingTimer = null
 
-// 第一块热门景点控制
+// 第一块特色窗口控制
 const prevAttraction = () => {
   if (currentAttractionGroup.value > 0) {
     currentAttractionGroup.value--
@@ -321,7 +322,7 @@ const nextAttraction = () => {
   }
 }
 
-// 当前显示的景点组
+// 当前显示的窗口组
 const currentAttractions = computed(() => {
   const start = currentAttractionGroup.value * 4
   const end = start + 4
@@ -386,14 +387,10 @@ const handleGridPageChange = (page) => {
 const fetchData = async () => {
   loading.value = true
   try {
-    const response = await fetch(`http://localhost:8080/api/campus-zone/list?category=${activeCategory.value}`)
-    if (!response.ok) {
-      throw new Error('网络请求失败')
-    }
-    const data = await response.json()
-    if (data.success) {
+    const response = await getCampusZoneList(activeCategory.value)
+    if (response.data.success) {
       // 转换后端数据格式为前端需要的格式
-      gridItems.value = data.data.map(item => ({
+      gridItems.value = response.data.data.map(item => ({
         id: item.id,
         title: item.zoneName,
         description: item.description,
@@ -403,7 +400,7 @@ const fetchData = async () => {
         category: item.category
       }))
     } else {
-      ElMessage.error(data.message || '获取数据失败')
+      ElMessage.error(response.data.message || '获取数据失败')
       useMockData()
     }
   } catch (error) {
@@ -527,7 +524,7 @@ onUnmounted(() => {
   z-index: 2;
 }
 
-/* 第一块：热门景点模块 - 模仿图一 */
+/* 第一块：特色窗口模块 - 模仿图一 */
 .popular-attractions {
   max-width: 1200px;
   margin: 40px auto 60px;

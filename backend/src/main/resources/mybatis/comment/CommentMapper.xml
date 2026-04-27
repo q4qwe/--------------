@@ -9,6 +9,13 @@
         ORDER BY created_at DESC
     </select>
 
+    <!-- 分页查询学生评论 -->
+    <select id="selectByStudentId" resultType="com.canteen.entity.Comment">
+        SELECT * FROM comment
+        WHERE student_id = #{studentId} AND status = 1
+        ORDER BY created_at DESC
+    </select>
+
     <!-- 分页查询订单商品评论 -->
     <select id="selectByOrderItemId" resultType="com.canteen.entity.Comment">
         SELECT * FROM comment

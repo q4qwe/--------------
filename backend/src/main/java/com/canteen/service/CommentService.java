@@ -16,6 +16,9 @@ public interface CommentService extends IService<Comment> {
     // 分页查询商家评论
     Result<IPage<Comment>> getCommentByMerchantId(Long merchantId, Integer pageNum, Integer pageSize);
 
+    // 分页查询学生评论
+    Result<IPage<Comment>> getCommentByStudentId(Long studentId, Integer pageNum, Integer pageSize);
+
     // 商家回复评论
     Result<Boolean> replyComment(Long commentId, String replyContent);
 }

@@ -18,4 +18,7 @@ public interface ProductMapper extends BaseMapper<Product> {
 
     // 查询热门商品
     IPage<Product> selectHotProducts(Page<Product> page);
+
+    // 分页查询分类商品
+    IPage<Product> selectByCategoryId(Page<Product> page, @Param("categoryId") Long categoryId);
 }

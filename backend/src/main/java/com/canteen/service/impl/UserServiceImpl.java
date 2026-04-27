@@ -16,20 +16,29 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public Result<User> login(String phone, String password) {
-        // 1. 根据手机号查询用户
+        // 1. 尝试根据手机号查询用户
         User user = baseMapper.selectByPhone(phone);
+        
+        // 2. 如果没找到，尝试根据学号/用户名查询用户
+        if (user == null) {
+            user = baseMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<User>()
+                    .eq(User::getUsername, phone)
+            );
+        }
+        
         if (user == null) {
             return Result.error("用户不存在");
         }
-        // 2. 暂时跳过密码验证，用于测试
+        // 3. 暂时跳过密码验证，用于测试
         // if (!PasswordUtil.verify(password, user.getPasswordHash())) {
         //     return Result.error("密码错误");
         // }
-        // 3. 验证用户状态
+        // 4. 验证用户状态
         if (user.getStatus() == 0) {
             return Result.error("账号已禁用");
         }
-        // 4. 返回用户信息（隐藏密码）
+        // 5. 返回用户信息（隐藏密码）
         user.setPasswordHash(null);
         return Result.success(user);
     }

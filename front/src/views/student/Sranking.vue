@@ -5,8 +5,8 @@
     <div class="container">
       <!-- 排行榜标题 -->
       <div class="page-header">
-        <h1 class="main-title">🏆 校园排行榜</h1>
-        <p class="subtitle">品味校园美食，发现人气餐厅</p>
+        <h1 class="main-title">🏆 校园美食排行榜</h1>
+        <p class="subtitle">发现校园人气美食，品味舌尖上的校园</p>
       </div>
       
       <!-- 排行榜分类 -->
@@ -18,8 +18,8 @@
           :class="{ active: activeTab === tab.id }"
           @click="activeTab = tab.id"
         >
-          <el-icon :size="18"><component :is="tab.icon" /></el-icon>
-          {{ tab.name }}
+          <el-icon :size="20"><component :is="tab.icon" /></el-icon>
+          <span class="tab-name">{{ tab.name }}</span>
         </div>
       </div>
       
@@ -29,156 +29,243 @@
           <h2 class="header-title">{{ getHeaderTitle() }}</h2>
           <p class="header-subtitle">数据更新时间：{{ currentDate }}</p>
         </div>
-        <div class="header-trophy">
-          <div class="trophy-icon">🏆</div>
+        <div class="header-actions">
+          <el-button 
+            type="primary" 
+            :icon="Refresh" 
+            :loading="refreshing"
+            @click="refreshRankingData"
+            class="refresh-button"
+            round
+          >
+            刷新数据
+          </el-button>
         </div>
+      </div>
+      
+      <!-- 数据概览 -->
+      <div class="data-overview">
+        <div class="overview-card">
+          <el-icon :size="24"><Goods /></el-icon>
+          <div class="overview-content">
+            <div class="overview-value">{{ totalSales }}</div>
+            <div class="overview-label">总销量</div>
+          </div>
+        </div>
+        <div class="overview-card">
+          <el-icon :size="24"><Star /></el-icon>
+          <div class="overview-content">
+            <div class="overview-value">{{ averageRating.toFixed(1) }}</div>
+            <div class="overview-label">平均评分</div>
+          </div>
+        </div>
+        <div class="overview-card">
+          <el-icon :size="24"><Timer /></el-icon>
+          <div class="overview-content">
+            <div class="overview-value">{{ averageTime }}分钟</div>
+            <div class="overview-label">平均等待时间</div>
+          </div>
+        </div>
+        <div class="overview-card">
+          <el-icon :size="24"><Money /></el-icon>
+          <div class="overview-content">
+            <div class="overview-value">¥{{ averagePrice.toFixed(1) }}</div>
+            <div class="overview-label">平均价格</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 搜索和筛选 -->
+      <div class="search-filter">
+        <el-input
+          v-model="searchQuery"
+          placeholder="搜索食堂名称"
+          prefix-icon="Search"
+          class="search-input"
+        />
+        <el-select
+          v-model="sortBy"
+          placeholder="排序方式"
+          class="sort-select"
+        >
+          <el-option label="销量从高到低" value="sales-desc" />
+          <el-option label="评分从高到低" value="rating-desc" />
+          <el-option label="价格从低到高" value="price-asc" />
+          <el-option label="等待时间从短到长" value="time-asc" />
+        </el-select>
       </div>
       
       <!-- 前三位排行榜 -->
-      <div class="top-three-container">
-        <!-- 第二名 -->
-        <div 
-          class="top-item rank-2" 
-          v-if="rankingList.length > 1"
-          @click="viewRestaurant(rankingList[1])"
-        >
-          <div class="rank-badge">
-            <div class="rank-number">2</div>
-            <div class="rank-medal silver"></div>
-          </div>
-          <div class="restaurant-avatar">
-            <img :src="rankingList[1].imageUrl" :alt="rankingList[1].name" />
-          </div>
-          <h3 class="restaurant-name">{{ rankingList[1].name }}</h3>
-          <div class="restaurant-rating">
-            <el-rate 
-              v-model="rankingList[1].rating" 
-              disabled 
-              size="small"
-            />
-            <span>{{ rankingList[1].rating.toFixed(1) }}</span>
-          </div>
-          <div class="restaurant-stats">
-            <div class="stat-item">
-              <el-icon :size="18"><Goods /></el-icon>
-              {{ rankingList[1].sales }} 份
-            </div>
-            <div class="stat-item">
-              <el-icon :size="18"><Star /></el-icon>
-              评分 {{ rankingList[1].rating.toFixed(1) }}
-            </div>
-          </div>
-          <div class="rank-change" :class="getRankChangeClass(1)">
-            {{ getRankChange(1) > 0 ? '↑' : getRankChange(1) < 0 ? '↓' : '→' }} {{ Math.abs(getRankChange(1)) }}
-          </div>
-        </div>
-        
-        <!-- 第一名 -->
-        <div 
-          class="top-item rank-1" 
-          v-if="rankingList.length > 0"
-          @click="viewRestaurant(rankingList[0])"
-        >
-          <div class="rank-badge">
-            <div class="rank-number">1</div>
-            <div class="rank-medal gold"></div>
-          </div>
-          <div class="restaurant-avatar">
-            <img :src="rankingList[0].imageUrl" :alt="rankingList[0].name" />
-            <div class="crown-icon">👑</div>
-          </div>
-          <h3 class="restaurant-name">{{ rankingList[0].name }}</h3>
-          <div class="restaurant-rating">
-            <el-rate 
-              v-model="rankingList[0].rating" 
-              disabled 
-              size="small"
-            />
-            <span>{{ rankingList[0].rating.toFixed(1) }}</span>
-          </div>
-          <div class="restaurant-stats">
-            <div class="stat-item">
-              <el-icon :size="18"><Goods /></el-icon>
-              {{ rankingList[0].sales }} 份
-            </div>
-            <div class="stat-item">
-              <el-icon :size="18"><Star /></el-icon>
-              评分 {{ rankingList[0].rating.toFixed(1) }}
-            </div>
-          </div>
-          <div class="rank-change" :class="getRankChangeClass(0)">
-            {{ getRankChange(0) > 0 ? '↑' : getRankChange(0) < 0 ? '↓' : '→' }} {{ Math.abs(getRankChange(0)) }}
-          </div>
-        </div>
-        
-        <!-- 第三名 -->
-        <div 
-          class="top-item rank-3" 
-          v-if="rankingList.length > 2"
-          @click="viewRestaurant(rankingList[2])"
-        >
-          <div class="rank-badge">
-            <div class="rank-number">3</div>
-            <div class="rank-medal bronze"></div>
-          </div>
-          <div class="restaurant-avatar">
-            <img :src="rankingList[2].imageUrl" :alt="rankingList[2].name" />
-          </div>
-          <h3 class="restaurant-name">{{ rankingList[2].name }}</h3>
-          <div class="restaurant-rating">
-            <el-rate 
-              v-model="rankingList[2].rating" 
-              disabled 
-              size="small"
-            />
-            <span>{{ rankingList[2].rating.toFixed(1) }}</span>
-          </div>
-          <div class="restaurant-stats">
-            <div class="stat-item">
-              <el-icon :size="18"><Goods /></el-icon>
-              {{ rankingList[2].sales }} 份
-            </div>
-            <div class="stat-item">
-              <el-icon :size="18"><Star /></el-icon>
-              评分 {{ rankingList[2].rating.toFixed(1) }}
-            </div>
-          </div>
-          <div class="rank-change" :class="getRankChangeClass(2)">
-            {{ getRankChange(2) > 0 ? '↑' : getRankChange(2) < 0 ? '↓' : '→' }} {{ Math.abs(getRankChange(2)) }}
-          </div>
-        </div>
-      </div>
-      
-      <!-- 完整排行榜 -->
-      <div class="full-ranking">
-        <div class="ranking-title">
-          <h3>完整排行榜</h3>
-          <div class="ranking-count">共 {{ rankingList.length }} 家餐厅</div>
-        </div>
-        <div class="ranking-list">
+      <el-loading v-if="loading" fullscreen text="加载中..." />
+      <div v-else>
+        <!-- 前三名展示 -->
+        <div class="top-three-container">
+          <!-- 第二名 -->
           <div 
-            class="ranking-item" 
-            v-for="(restaurant, index) in rankingList" 
-            :key="restaurant.id"
-            @click="viewRestaurant(restaurant)"
-            :class="{ 'highlight': index < 3 }"
+            class="top-item rank-2" 
+            v-if="filteredAndSortedList.length > 1"
+            @click="viewRestaurant(filteredAndSortedList[1])"
           >
-            <div class="ranking-number" :class="{ 
-              'top-rank gold': index === 0, 
-              'top-rank silver': index === 1, 
-              'top-rank bronze': index === 2 
-            }">
-              <template v-if="index < 3">
-                <div class="rank-icon">{{ index === 0 ? '🏆' : index === 1 ? '🥈' : '🥉' }}</div>
-              </template>
-              <template v-else>{{ index + 1 }}</template>
+            <div class="rank-badge">
+              <div class="rank-number">2</div>
+              <div class="rank-medal silver"></div>
             </div>
-            <div class="restaurant-avatar-small">
-              <img :src="restaurant.imageUrl" :alt="restaurant.name" />
+            <div class="restaurant-avatar">
+              <img :src="filteredAndSortedList[1].imageUrl" :alt="filteredAndSortedList[1].name" />
+              <div class="avatar-glow silver"></div>
             </div>
-            <div class="restaurant-info">
-              <div class="restaurant-header">
-                <h3>{{ restaurant.name }}</h3>
+            <h3 class="restaurant-name">{{ filteredAndSortedList[1].name }}</h3>
+            <div class="restaurant-rating">
+              <el-rate 
+                v-model="filteredAndSortedList[1].rating" 
+                disabled 
+                size="small"
+              />
+              <span>{{ filteredAndSortedList[1].rating.toFixed(1) }}</span>
+            </div>
+            <div class="restaurant-stats">
+              <div class="stat-item">
+                <el-icon :size="18"><Goods /></el-icon>
+                {{ filteredAndSortedList[1].sales }} 份
+              </div>
+              <div class="stat-item">
+                <el-icon :size="18"><Star /></el-icon>
+                评分 {{ filteredAndSortedList[1].rating.toFixed(1) }}
+              </div>
+              <div class="stat-item">
+                <el-icon :size="18"><Timer /></el-icon>
+                {{ filteredAndSortedList[1].averageTime }} 分钟
+              </div>
+            </div>
+            <div class="rank-change" :class="getRankChangeClass(1)">
+              <el-icon :size="16"><ArrowUp v-if="getRankChange(1) > 0" /><ArrowDown v-else-if="getRankChange(1) < 0" /><Minus v-else /></el-icon>
+              {{ Math.abs(getRankChange(1)) }}
+            </div>
+          </div>
+          
+          <!-- 第一名 -->
+          <div 
+            class="top-item rank-1" 
+            v-if="filteredAndSortedList.length > 0"
+            @click="viewRestaurant(filteredAndSortedList[0])"
+          >
+            <div class="rank-badge">
+              <div class="rank-number">1</div>
+              <div class="rank-medal gold"></div>
+            </div>
+            <div class="restaurant-avatar">
+              <img :src="filteredAndSortedList[0].imageUrl" :alt="filteredAndSortedList[0].name" />
+              <div class="crown-icon">👑</div>
+              <div class="avatar-glow gold"></div>
+            </div>
+            <h3 class="restaurant-name">{{ filteredAndSortedList[0].name }}</h3>
+            <div class="restaurant-rating">
+              <el-rate 
+                v-model="filteredAndSortedList[0].rating" 
+                disabled 
+                size="small"
+              />
+              <span>{{ filteredAndSortedList[0].rating.toFixed(1) }}</span>
+            </div>
+            <div class="restaurant-stats">
+              <div class="stat-item">
+                <el-icon :size="18"><Goods /></el-icon>
+                {{ filteredAndSortedList[0].sales }} 份
+              </div>
+              <div class="stat-item">
+                <el-icon :size="18"><Star /></el-icon>
+                评分 {{ filteredAndSortedList[0].rating.toFixed(1) }}
+              </div>
+              <div class="stat-item">
+                <el-icon :size="18"><Timer /></el-icon>
+                {{ filteredAndSortedList[0].averageTime }} 分钟
+              </div>
+            </div>
+            <div class="rank-change" :class="getRankChangeClass(0)">
+              <el-icon :size="16"><ArrowUp v-if="getRankChange(0) > 0" /><ArrowDown v-else-if="getRankChange(0) < 0" /><Minus v-else /></el-icon>
+              {{ Math.abs(getRankChange(0)) }}
+            </div>
+          </div>
+          
+          <!-- 第三名 -->
+          <div 
+            class="top-item rank-3" 
+            v-if="filteredAndSortedList.length > 2"
+            @click="viewRestaurant(filteredAndSortedList[2])"
+          >
+            <div class="rank-badge">
+              <div class="rank-number">3</div>
+              <div class="rank-medal bronze"></div>
+            </div>
+            <div class="restaurant-avatar">
+              <img :src="filteredAndSortedList[2].imageUrl" :alt="filteredAndSortedList[2].name" />
+              <div class="avatar-glow bronze"></div>
+            </div>
+            <h3 class="restaurant-name">{{ filteredAndSortedList[2].name }}</h3>
+            <div class="restaurant-rating">
+              <el-rate 
+                v-model="filteredAndSortedList[2].rating" 
+                disabled 
+                size="small"
+              />
+              <span>{{ filteredAndSortedList[2].rating.toFixed(1) }}</span>
+            </div>
+            <div class="restaurant-stats">
+              <div class="stat-item">
+                <el-icon :size="18"><Goods /></el-icon>
+                {{ filteredAndSortedList[2].sales }} 份
+              </div>
+              <div class="stat-item">
+                <el-icon :size="18"><Star /></el-icon>
+                评分 {{ filteredAndSortedList[2].rating.toFixed(1) }}
+              </div>
+              <div class="stat-item">
+                <el-icon :size="18"><Timer /></el-icon>
+                {{ filteredAndSortedList[2].averageTime }} 分钟
+              </div>
+            </div>
+            <div class="rank-change" :class="getRankChangeClass(2)">
+              <el-icon :size="16"><ArrowUp v-if="getRankChange(2) > 0" /><ArrowDown v-else-if="getRankChange(2) < 0" /><Minus v-else /></el-icon>
+              {{ Math.abs(getRankChange(2)) }}
+            </div>
+          </div>
+        </div>
+        
+        <!-- 完整排行榜 -->
+        <div class="full-ranking">
+          <div class="ranking-title">
+            <h3>🏆 完整排行榜</h3>
+            <div class="ranking-count">共 {{ filteredAndSortedList.length }} 家餐厅</div>
+          </div>
+          <div class="ranking-list">
+            <div 
+              class="ranking-card" 
+              v-for="(restaurant, index) in filteredAndSortedList" 
+              :key="restaurant.id"
+              @click="viewRestaurant(restaurant)"
+              :class="{ 'top-rank': index < 3 }"
+              :style="{ '--index': index }"
+            >
+              <div class="ranking-number" :class="{ 
+                'top-rank gold': index === 0, 
+                'top-rank silver': index === 1, 
+                'top-rank bronze': index === 2 
+              }">
+                <template v-if="index < 3">
+                  <div class="rank-icon">{{ index === 0 ? '🏆' : index === 1 ? '🥈' : '🥉' }}</div>
+                </template>
+                <template v-else>{{ index + 1 }}</template>
+              </div>
+              <div class="restaurant-avatar">
+                <img :src="restaurant.imageUrl" :alt="restaurant.name" />
+                <div class="avatar-glow" :class="{ 
+                  'gold': index === 0, 
+                  'silver': index === 1, 
+                  'bronze': index === 2 
+                }"></div>
+              </div>
+              <div class="restaurant-info">
+                <h3 class="restaurant-name">{{ restaurant.name }}</h3>
                 <div class="restaurant-rating">
                   <el-rate 
                     v-model="restaurant.rating" 
@@ -187,40 +274,55 @@
                   />
                   <span>{{ restaurant.rating.toFixed(1) }}</span>
                 </div>
-              </div>
-              <div class="restaurant-stats">
-                <span class="stat-item">
-                  <el-icon :size="16"><Goods /></el-icon>
-                  {{ restaurant.sales }} 份
-                </span>
-                <span class="stat-item">
-                  <el-icon :size="16"><Timer /></el-icon>
-                  {{ restaurant.averageTime }} 分钟
-                </span>
-                <span class="stat-item">
-                  <el-icon :size="16"><Money /></el-icon>
-                  ¥{{ restaurant.averagePrice }}
-                </span>
-                <span class="stat-item">
+                <div class="restaurant-stats">
+                  <div class="stat-item">
+                    <el-icon :size="18"><Goods /></el-icon>
+                    {{ restaurant.sales }} 份
+                  </div>
+                  <div class="stat-item">
+                    <el-icon :size="18"><Timer /></el-icon>
+                    {{ restaurant.averageTime }} 分钟
+                  </div>
+                  <div class="stat-item">
+                    <el-icon :size="18"><Money /></el-icon>
+                    ¥{{ restaurant.averagePrice }}
+                  </div>
+                </div>
+                <div class="rank-change" :class="getRankChangeClass(index)">
                   <el-icon :size="16"><ArrowUp v-if="getRankChange(index) > 0" /><ArrowDown v-else-if="getRankChange(index) < 0" /><Minus v-else /></el-icon>
                   {{ Math.abs(getRankChange(index)) }}
-                </span>
+                </div>
               </div>
+            </div>
+            <div class="empty-state" v-if="filteredAndSortedList.length === 0">
+              <el-empty description="暂无排行榜数据" />
             </div>
           </div>
         </div>
-      </div>
-      
-      <!-- 图表区域 -->
-      <div class="ranking-chart">
-        <div class="chart-card">
-          <h3>🏆 {{ getChartTitle() }}</h3>
-          <div ref="chartRef" class="chart"></div>
-        </div>
         
-        <div class="chart-card">
-          <h3>📈 销量趋势</h3>
-          <div ref="trendChartRef" class="chart"></div>
+        <!-- 图表区域 -->
+        <div class="ranking-chart">
+          <div class="chart-card">
+            <h3>🏆 {{ getChartTitle() }}</h3>
+            <div v-if="rankingList.length > 0" ref="chartRef" class="chart"></div>
+            <div v-else class="empty-chart">
+              <el-empty description="暂无数据" />
+            </div>
+            <div class="chart-info">
+              <p class="info-text">数据来源于校园食堂系统，实时更新</p>
+            </div>
+          </div>
+          
+          <div class="chart-card">
+            <h3>📈 销量趋势</h3>
+            <div v-if="rankingList.length > 0" ref="trendChartRef" class="chart"></div>
+            <div v-else class="empty-chart">
+              <el-empty description="暂无数据" />
+            </div>
+            <div class="chart-info">
+              <p class="info-text">近7天销量变化趋势</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -231,14 +333,15 @@
 <script setup>
 import { ref, onMounted, watch, nextTick, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElLoading } from 'element-plus'
 import * as echarts from 'echarts'
 import { 
   Trophy, Medal, Star, Goods, Timer, Money, 
-  ArrowUp, ArrowDown, Minus, Calendar, Clock
+  ArrowUp, ArrowDown, Minus, Calendar, Clock, Refresh
 } from '@element-plus/icons-vue'
 import AppHeader from '../../components/common/AppHeader.vue'
 import AppFooter from '../../components/common/AppFooter.vue'
+import { request } from '@/api/common-api'
 
 const router = useRouter()
 
@@ -248,6 +351,8 @@ const chartRef = ref(null)
 const trendChartRef = ref(null)
 let chart = null
 let trendChart = null
+const loading = ref(false)
+const refreshing = ref(false)
 
 // 当前日期
 const currentDate = computed(() => {
@@ -265,6 +370,190 @@ const tabs = [
   { id: 'weekly', name: '周榜', icon: Calendar },
   { id: 'monthly', name: '月榜', icon: Clock }
 ]
+
+// 排名数据
+const rankingList = ref([])
+
+// 搜索和筛选状态
+const searchQuery = ref('')
+const sortBy = ref('sales-desc')
+
+// 数据概览计算属性
+const totalSales = computed(() => {
+  return filteredAndSortedList.value.reduce((sum, item) => sum + item.sales, 0)
+})
+
+const averageRating = computed(() => {
+  if (filteredAndSortedList.value.length === 0) return 0
+  const sum = filteredAndSortedList.value.reduce((sum, item) => sum + item.rating, 0)
+  return sum / filteredAndSortedList.value.length
+})
+
+const averageTime = computed(() => {
+  if (filteredAndSortedList.value.length === 0) return 0
+  const sum = filteredAndSortedList.value.reduce((sum, item) => sum + item.averageTime, 0)
+  return Math.round(sum / filteredAndSortedList.value.length)
+})
+
+const averagePrice = computed(() => {
+  if (filteredAndSortedList.value.length === 0) return 0
+  const sum = filteredAndSortedList.value.reduce((sum, item) => sum + item.averagePrice, 0)
+  return sum / filteredAndSortedList.value.length
+})
+
+// 筛选和排序后的列表
+const filteredAndSortedList = computed(() => {
+  let result = [...rankingList.value]
+  
+  // 搜索筛选
+  if (searchQuery.value) {
+    const query = searchQuery.value.toLowerCase()
+    result = result.filter(item => 
+      item.name.toLowerCase().includes(query)
+    )
+  }
+  
+  // 排序
+  switch (sortBy.value) {
+    case 'sales-desc':
+      result.sort((a, b) => b.sales - a.sales)
+      break
+    case 'rating-desc':
+      result.sort((a, b) => b.rating - a.rating)
+      break
+    case 'price-asc':
+      result.sort((a, b) => a.averagePrice - b.averagePrice)
+      break
+    case 'time-asc':
+      result.sort((a, b) => a.averageTime - b.averageTime)
+      break
+  }
+  
+  return result
+})
+
+// 从后端API获取排行榜数据
+const fetchRankingData = async () => {
+  loading.value = true
+  try {
+    const response = await request({
+      url: '/api/ranking',
+      method: 'GET',
+      params: { type: activeTab.value }
+    })
+    if (response.code === 200) {
+      rankingList.value = response.data
+    } else {
+      ElMessage.error('获取排行榜数据失败')
+      // 使用模拟数据作为fallback
+      rankingList.value = getMockData()
+    }
+  } catch (error) {
+    console.error('获取排行榜数据失败:', error)
+    ElMessage.error('获取排行榜数据失败')
+    // 使用模拟数据作为fallback
+    rankingList.value = getMockData()
+  } finally {
+    loading.value = false
+  }
+}
+
+// 刷新排行榜数据
+const refreshRankingData = async () => {
+  refreshing.value = true
+  try {
+    await fetchRankingData()
+    ElMessage.success('排行榜数据已更新')
+  } finally {
+    refreshing.value = false
+  }
+}
+
+// 模拟数据
+const getMockData = () => {
+  return [
+    {
+      id: 1,
+      name: '东区食堂一楼',
+      description: '提供各种风味美食，以川菜和粤菜为主',
+      sales: 12345,
+      rating: 4.8,
+      averageTime: 15,
+      averagePrice: 15.5,
+      imageUrl: '../../assets/baozhilaofan.jpg'
+    },
+    {
+      id: 2,
+      name: '西区食堂二楼',
+      description: '校园人气餐厅，以快餐和小吃为主',
+      sales: 10987,
+      rating: 4.6,
+      averageTime: 12,
+      averagePrice: 12.8,
+      imageUrl: '../../assets/huoyanniupai.jpg'
+    },
+    {
+      id: 3,
+      name: '北区食堂',
+      description: '环境优雅，提供套餐和特色菜品',
+      sales: 9876,
+      rating: 4.7,
+      averageTime: 18,
+      averagePrice: 18.5,
+      imageUrl: '../../assets/qingzhengdazhaxie.jpg'
+    },
+    {
+      id: 4,
+      name: '南区食堂',
+      description: '经济实惠，品种丰富',
+      sales: 8765,
+      rating: 4.4,
+      averageTime: 10,
+      averagePrice: 10.2,
+      imageUrl: '../../assets/malaxiao.jpg'
+    },
+    {
+      id: 5,
+      name: '中心食堂',
+      description: '校园核心餐厅，各种美食应有尽有',
+      sales: 7654,
+      rating: 4.5,
+      averageTime: 14,
+      averagePrice: 14.8,
+      imageUrl: '../../assets/xianglaxie.jpg'
+    },
+    {
+      id: 6,
+      name: '留学生食堂',
+      description: '提供国际化美食，口味多样',
+      sales: 6543,
+      rating: 4.9,
+      averageTime: 20,
+      averagePrice: 25.5,
+      imageUrl: '../../assets/sushi.png'
+    },
+    {
+      id: 7,
+      name: '教师食堂',
+      description: '环境安静，菜品精致',
+      sales: 5432,
+      rating: 4.7,
+      averageTime: 16,
+      averagePrice: 19.8,
+      imageUrl: '../../assets/heisonglupisa.jpg'
+    },
+    {
+      id: 8,
+      name: '清真食堂',
+      description: '提供清真美食，口味正宗',
+      sales: 4321,
+      rating: 4.6,
+      averageTime: 13,
+      averagePrice: 13.5,
+      imageUrl: '../../assets/cishenpinpan.jpg'
+    }
+  ]
+}
 
 // 获取排行榜标题
 const getHeaderTitle = () => {
@@ -285,90 +574,6 @@ const getChartTitle = () => {
   }
   return titles[activeTab.value]
 }
-
-// 排名数据
-const rankingList = ref([
-  {
-    id: 1,
-    name: '东区食堂一楼',
-    description: '提供各种风味美食，以川菜和粤菜为主',
-    sales: 12345,
-    rating: 4.8,
-    averageTime: 15,
-    averagePrice: 15.5,
-    imageUrl: '../../assets/baozhilaofan.jpg'
-  },
-  {
-    id: 2,
-    name: '西区食堂二楼',
-    description: '校园人气餐厅，以快餐和小吃为主',
-    sales: 10987,
-    rating: 4.6,
-    averageTime: 12,
-    averagePrice: 12.8,
-    imageUrl: '../../assets/huoyanniupai.jpg'
-  },
-  {
-    id: 3,
-    name: '北区食堂',
-    description: '环境优雅，提供套餐和特色菜品',
-    sales: 9876,
-    rating: 4.7,
-    averageTime: 18,
-    averagePrice: 18.5,
-    imageUrl: '../../assets/qingzhengdazhaxie.jpg'
-  },
-  {
-    id: 4,
-    name: '南区食堂',
-    description: '经济实惠，品种丰富',
-    sales: 8765,
-    rating: 4.4,
-    averageTime: 10,
-    averagePrice: 10.2,
-    imageUrl: '../../assets/malaxiao.jpg'
-  },
-  {
-    id: 5,
-    name: '中心食堂',
-    description: '校园核心餐厅，各种美食应有尽有',
-    sales: 7654,
-    rating: 4.5,
-    averageTime: 14,
-    averagePrice: 14.8,
-    imageUrl: '../../assets/xianglaxie.jpg'
-  },
-  {
-    id: 6,
-    name: '留学生食堂',
-    description: '提供国际化美食，口味多样',
-    sales: 6543,
-    rating: 4.9,
-    averageTime: 20,
-    averagePrice: 25.5,
-    imageUrl: '../../assets/sushi.png'
-  },
-  {
-    id: 7,
-    name: '教师食堂',
-    description: '环境安静，菜品精致',
-    sales: 5432,
-    rating: 4.7,
-    averageTime: 16,
-    averagePrice: 19.8,
-    imageUrl: '../../assets/heisonglupisa.jpg'
-  },
-  {
-    id: 8,
-    name: '清真食堂',
-    description: '提供清真美食，口味正宗',
-    sales: 4321,
-    rating: 4.6,
-    averageTime: 13,
-    averagePrice: 13.5,
-    imageUrl: '../../assets/cishenpinpan.jpg'
-  }
-])
 
 // 查看餐厅详情
 const viewRestaurant = (restaurant) => {
@@ -405,7 +610,7 @@ const initChart = () => {
 
 // 更新图表
 const updateChart = () => {
-  const data = rankingList.value.slice(0, 6).map(item => ({
+  const data = filteredAndSortedList.value.slice(0, 6).map(item => ({
     name: item.name,
     value: item.sales
   }))
@@ -536,11 +741,20 @@ watch(activeTab, () => {
 })
 
 // 组件挂载
-onMounted(() => {
+onMounted(async () => {
+  await fetchRankingData()
   nextTick(() => {
     initChart()
   })
   window.addEventListener('resize', handleResize)
+})
+
+// 监听标签变化
+watch(activeTab, async () => {
+  await fetchRankingData()
+  nextTick(() => {
+    initChart()
+  })
 })
 </script>
 
@@ -661,6 +875,10 @@ onMounted(() => {
   backdrop-filter: blur(10px);
 }
 
+.tab-name {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 .tab-item:hover {
   border-color: var(--primary-color);
   color: var(--primary-color);
@@ -686,11 +904,106 @@ onMounted(() => {
   background-color: var(--card-background);
   padding: 30px 40px;
   border-radius: 15px;
-  margin-bottom: 50px;
+  margin-bottom: 30px;
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-card);
   backdrop-filter: blur(10px);
   background: var(--light-gradient);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 数据概览 */
+.data-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+/* 搜索和筛选 */
+.search-filter {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 50px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 300px;
+  border-radius: 50px;
+  box-shadow: var(--shadow-card);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.search-input:hover,
+.search-input:focus {
+  box-shadow: var(--shadow-gold);
+  border-color: var(--primary-color);
+}
+
+.sort-select {
+  min-width: 200px;
+  border-radius: 50px;
+  box-shadow: var(--shadow-card);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sort-select:hover,
+.sort-select:focus {
+  box-shadow: var(--shadow-gold);
+  border-color: var(--primary-color);
+}
+
+.overview-card {
+  background-color: var(--card-background);
+  border: 1px solid var(--border-color);
+  border-radius: 15px;
+  padding: 25px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  box-shadow: var(--shadow-card);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(10px);
+  background: var(--light-gradient);
+}
+
+.overview-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-gold);
+  border-color: var(--primary-color);
+}
+
+.overview-card .el-icon {
+  font-size: 32px;
+  color: var(--primary-color);
+  filter: drop-shadow(0 0 10px rgba(255, 127, 80, 0.3));
+}
+
+.overview-content {
+  flex: 1;
+}
+
+.overview-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--text-color);
+  margin-bottom: 5px;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+}
+
+.overview-label {
+  font-size: 14px;
+  color: var(--text-light);
+  font-weight: 500;
+}
+
+.ranking-header:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-gold);
+  border-color: var(--primary-color);
 }
 
 .header-info {
@@ -704,6 +1017,9 @@ onMounted(() => {
   margin: 0 0 10px;
   letter-spacing: 1px;
   text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+  display: flex;
+  align-items: center;
+  gap: 15px;
 }
 
 .header-subtitle {
@@ -713,6 +1029,25 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  font-weight: 500;
+}
+
+.header-actions {
+  display: flex;
+  gap: 15px;
+}
+
+.refresh-button {
+  border-radius: 50px;
+  padding: 10px 24px;
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.refresh-button:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-gold);
 }
 
 .header-trophy {
@@ -1087,67 +1422,60 @@ onMounted(() => {
   opacity: 0.8;
 }
 
+/* 排行榜列表 - 改为flex布局 */
 .ranking-list {
-  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 30px;
+  justify-content: flex-start;
 }
 
-.ranking-item {
-  display: flex;
-  align-items: center;
-  padding: 25px 40px;
-  border-bottom: 1px solid var(--border-color);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+/* 排行榜卡片 */
+.ranking-card {
+  flex: 0 0 calc(25% - 20px);
+  max-width: calc(25% - 20px);
+  box-sizing: border-box;
+  background: white;
+  border-radius: 15px;
+  padding: 25px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s;
   cursor: pointer;
-  background-color: transparent;
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
-.ranking-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: 4px;
-  background: var(--purple-gradient);
-  transform: scaleY(0);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+.ranking-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15);
+  border-color: var(--primary-color);
 }
 
-.ranking-item:hover::before {
-  transform: scaleY(1);
-}
-
-.ranking-item:last-child {
-  border-bottom: none;
-}
-
-.ranking-item:hover {
-  background-color: rgba(255, 215, 0, 0.05);
-  transform: translateX(10px);
-  box-shadow: inset 0 0 20px rgba(255, 215, 0, 0.1);
-}
-
-.ranking-item.highlight {
-  background: linear-gradient(90deg, rgba(255, 215, 0, 0.1) 0%, transparent 100%);
-  border-bottom: 1px solid var(--primary-color);
+.ranking-card.top-rank {
+  border: 2px solid var(--primary-color);
+  box-shadow: var(--shadow-gold);
 }
 
 /* 排名数字 */
 .ranking-number {
-  position: relative;
-  width: 50px;
-  height: 50px;
-  font-size: 18px;
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 35px;
+  height: 35px;
+  font-size: 14px;
   font-weight: bold;
-  color: var(--text-light);
+  color: #666;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 25px;
   border-radius: 50%;
-  background: rgba(128, 128, 128, 0.05);
+  background: #f0f0f0;
   border: 1px solid var(--border-color);
   transition: all 0.3s ease;
 }
@@ -1176,7 +1504,7 @@ onMounted(() => {
 }
 
 .rank-icon {
-  font-size: 24px;
+  font-size: 18px;
   animation: bounce 2s ease-in-out infinite;
 }
 
@@ -1185,90 +1513,171 @@ onMounted(() => {
   50% { transform: translateY(-5px); }
 }
 
-/* 餐厅小头像 */
-.restaurant-avatar-small {
-  width: 70px;
-  height: 70px;
+/* 餐厅头像 */
+.restaurant-avatar {
+  width: 90px;
+  height: 90px;
   border-radius: 50%;
   overflow: hidden;
-  margin-right: 25px;
-  border: 2px solid var(--border-color);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  margin: 20px auto;
+  border: 3px solid #f0f0f0;
+  position: relative;
+  transition: all 0.3s;
 }
 
-.ranking-item:hover .restaurant-avatar-small {
-  border-color: var(--primary-color);
-  transform: scale(1.2) rotate(5deg);
-  box-shadow: var(--shadow-gold);
-}
-
-.restaurant-avatar-small img {
+.restaurant-avatar img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.3s;
 }
 
-.ranking-item:hover .restaurant-avatar-small img {
+.ranking-card:hover .restaurant-avatar img {
   transform: scale(1.1);
+}
+
+/* 头像发光效果 */
+.avatar-glow {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  border-radius: 50%;
+  opacity: 0;
+  z-index: -1;
+  transition: opacity 0.3s;
+}
+
+.avatar-glow.gold {
+  background: var(--gold-gradient);
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
+  opacity: 0.6;
+}
+
+.avatar-glow.silver {
+  background: var(--silver-gradient);
+  box-shadow: 0 0 20px rgba(192, 192, 192, 0.6);
+  opacity: 0.6;
+}
+
+.avatar-glow.bronze {
+  background: var(--bronze-gradient);
+  box-shadow: 0 0 20px rgba(205, 127, 50, 0.6);
+  opacity: 0.6;
+}
+
+.ranking-card:hover .avatar-glow {
+  opacity: 0.8;
 }
 
 /* 餐厅信息 */
 .restaurant-info {
   flex: 1;
+  width: 100%;
 }
 
-.restaurant-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  background: transparent;
-  padding: 0;
-  border: none;
-  box-shadow: none;
-}
-
-.restaurant-header h3 {
+/* 餐厅名称 */
+.restaurant-name {
   font-size: 20px;
   font-weight: bold;
-  color: var(--text-color);
-  margin: 0;
-  transition: color 0.3s ease;
+  color: #333;
+  margin: 0 0 15px;
+  transition: color 0.3s;
 }
 
-.ranking-item:hover .restaurant-header h3 {
+.ranking-card:hover .restaurant-name {
   color: var(--primary-color);
   text-shadow: 0 0 10px rgba(255, 127, 80, 0.3);
 }
 
-/* 餐厅详细统计 */
-.restaurant-stats {
+/* 餐厅评分 */
+.restaurant-rating {
   display: flex;
-  gap: 30px;
-  font-size: 14px;
-  color: var(--text-light);
-  flex-wrap: wrap;
-  margin: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 15px;
 }
 
-.ranking-item .stat-item {
+.restaurant-rating .el-rate {
+  --el-rate-icon-checked-color: var(--primary-color);
+  --el-rate-icon-unchecked-color: #444;
+  --el-rate-icon-size: 16px;
+}
+
+.restaurant-rating span {
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--primary-color);
+}
+
+/* 餐厅统计信息 */
+.restaurant-stats {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #666;
   background: rgba(128, 128, 128, 0.05);
   padding: 8px 16px;
   border-radius: 20px;
-  font-size: 14px;
-  margin: 0;
+  border: 1px solid var(--border-color);
+  transition: all 0.3s ease;
 }
 
-.ranking-item .stat-item:hover {
-  background: rgba(255, 127, 80, 0.1);
-  transform: none;
-}
-
-.ranking-item .stat-item .el-icon {
-  font-size: 16px;
+.stat-item:hover {
+  border-color: var(--primary-color);
   color: var(--primary-color);
+  background: rgba(255, 127, 80, 0.1);
+  transform: translateY(-3px);
+}
+
+.stat-item .el-icon {
+  color: var(--primary-color);
+  font-size: 16px;
+}
+
+/* 排名变化 */
+.rank-change {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: bold;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.rank-change.rank-up {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  box-shadow: 0 0 15px rgba(34, 197, 94, 0.2);
+}
+
+.rank-change.rank-down {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
+}
+
+.rank-change.rank-same {
+  color: var(--text-light);
+  background: rgba(128, 128, 128, 0.1);
+  border: 1px solid rgba(128, 128, 128, 0.3);
 }
 
 /* 图表区域 */
@@ -1278,6 +1687,21 @@ onMounted(() => {
   grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
   gap: 30px;
   margin-top: 50px;
+}
+
+/* 图表信息区域 */
+.chart-info {
+  margin-top: 20px;
+  text-align: center;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-color);
+}
+
+.info-text {
+  font-size: 14px;
+  color: var(--text-light);
+  margin: 0;
+  font-style: italic;
 }
 
 .chart-card {
@@ -1391,6 +1815,13 @@ onMounted(() => {
   }
 }
 
+@media (max-width: 1200px) {
+  .ranking-card {
+    flex: 0 0 calc(33.333% - 20px);
+    max-width: calc(33.333% - 20px);
+  }
+}
+
 @media (max-width: 768px) {
   .container {
     padding: 20px 15px;
@@ -1423,52 +1854,15 @@ onMounted(() => {
     font-size: 26px;
   }
   
-  .header-trophy {
-    width: 100px;
-    height: 100px;
+  .ranking-card {
+    flex: 0 0 calc(50% - 15px);
+    max-width: calc(50% - 15px);
+    padding: 20px;
   }
   
-  .trophy-icon {
-    font-size: 60px;
-  }
-  
-  .ranking-item {
-    flex-direction: column;
-    align-items: flex-start;
+  .ranking-list {
     padding: 20px;
     gap: 15px;
-  }
-  
-  .ranking-number {
-    margin-right: 0;
-    align-self: center;
-  }
-  
-  .restaurant-avatar-small {
-    margin-right: 0;
-    align-self: center;
-  }
-  
-  .restaurant-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    width: 100%;
-  }
-  
-  .restaurant-info {
-    width: 100%;
-  }
-  
-  .restaurant-stats {
-    width: 100%;
-    flex-direction: column;
-    gap: 10px;
-  }
-  
-  .ranking-item .stat-item {
-    width: 100%;
-    justify-content: center;
   }
   
   .chart-card {
@@ -1482,6 +1876,17 @@ onMounted(() => {
   .ranking-chart {
     grid-template-columns: 1fr;
     gap: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ranking-card {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+  
+  .ranking-list {
+    padding: 15px;
   }
 }
 
@@ -1512,5 +1917,78 @@ onMounted(() => {
   .chart {
     height: 250px;
   }
+}
+
+/* 空状态样式 */
+.empty-state {
+  padding: 60px 20px;
+  text-align: center;
+  background: var(--light-gradient);
+  border-radius: 15px;
+  margin: 20px;
+  border: 2px dashed var(--border-color);
+}
+
+.empty-chart {
+  height: 350px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--light-gradient);
+  border-radius: 15px;
+  border: 2px dashed var(--border-color);
+}
+
+/* 加载状态样式 */
+.el-loading {
+  z-index: 9999;
+}
+
+.el-loading-text {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+/* 动画效果增强 */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.top-item,
+.ranking-item,
+.chart-card {
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.top-item.rank-1 {
+  animation-delay: 0.1s;
+}
+
+.top-item.rank-2 {
+  animation-delay: 0.2s;
+}
+
+.top-item.rank-3 {
+  animation-delay: 0.3s;
+}
+
+.ranking-item {
+  animation-delay: calc(0.1s * var(--index));
+}
+
+.chart-card:first-child {
+  animation-delay: 0.4s;
+}
+
+.chart-card:last-child {
+  animation-delay: 0.5s;
 }
 </style>

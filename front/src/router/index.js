@@ -23,6 +23,7 @@ import Sprofile from '../views/student/Sprofile.vue'
 import Smessage from '../views/student/Smessage.vue'
 import ScustomerService from '../views/student/ScustomerService.vue'
 import Swallet from '../views/student/Swallet.vue'
+import SproductList from '../views/student/SproductList.vue'
 
 // 商家页面
 import MhomeVew from '../views/merchant/MhomeVew.vue'
@@ -154,6 +155,11 @@ const router = createRouter({
           path: 'wallet',
           name: 'StudentWallet',
           component: Swallet
+        },
+        {
+          path: 'product-list',
+          name: 'StudentProductList',
+          component: SproductList
         }
       ]
     },
